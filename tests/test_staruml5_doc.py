@@ -468,14 +468,51 @@ class ClassDiagramTests(unittest.TestCase):
         self.build()
         self.assertTrue(any("여러 개" in note for note in self.notes), self.notes)
 
-    def test_empty_compartments_are_hidden(self):
+    def hidden(self, model, slot):
+        return str(self.boxes[model.guid].owned[slot].attrs.get("Visible", "True")) == "False"
+
+    def test_empty_compartments_are_drawn_like_staruml_does(self):
+        # 숨긴 칸은 StarUML 의 Suppress Attributes 와 같아서, 나중에 추가한 속성이 그림에 나오지 않는다.
         self.build()
-        def hidden(model, slot):
-            return str(self.boxes[model.guid].owned[slot].attrs.get("Visible", "True")) == "False"
-        self.assertFalse(hidden(self.left, "AttributeCompartment"))
-        self.assertFalse(hidden(self.left, "OperationCompartment"))
-        self.assertTrue(hidden(self.base, "AttributeCompartment"))
-        self.assertTrue(hidden(self.base, "OperationCompartment"))
+        for model in (self.left, self.base):
+            self.assertFalse(self.hidden(model, "AttributeCompartment"))
+            self.assertFalse(self.hidden(model, "OperationCompartment"))
+
+    def test_empty_compartments_can_be_hidden_on_request(self):
+        self.build(hide_empty=True)
+        self.assertFalse(self.hidden(self.left, "AttributeCompartment"))
+        self.assertTrue(self.hidden(self.base, "AttributeCompartment"))
+        self.assertTrue(self.hidden(self.base, "OperationCompartment"))
+
+    def test_two_associations_with_different_roles_are_not_called_duplicates(self):
+        # 출발 공항과 도착 공항처럼 역할이 다른 연관 둘은 정상이다. 역할 라벨이 포개지지 않게 선을 벌린다.
+        create = self.doc.create
+        flight = create("UMLClass", self.owner, attrs={"Name": "Flight"})
+        airport = create("UMLClass", self.owner, attrs={"Name": "Airport"})
+        for role in ("origin", "destination"):
+            assoc = create("UMLAssociation", self.owner)
+            create("UMLAssociationEnd", assoc, refs={"Participant": flight})
+            create("UMLAssociationEnd", assoc, attrs={"Name": role, "Multiplicity": "1"}, refs={"Participant": airport})
+        self.build(elements=[flight, airport])
+        self.assertFalse(any("여러 개" in note for note in self.notes), self.notes)
+        ends = sorted(int(v.attrs["Points"].split(";")[-1].split(",")[0]) for v in self.lines)
+        self.assertGreaterEqual(ends[1] - ends[0], seq.label_width("+destination") + seq.label_width("1"))
+
+    def test_deleting_a_class_takes_its_relations_and_its_boxes_with_it(self):
+        self.build()
+        count = self.doc.delete(self.used)
+        self.assertEqual(self.doc.last_delete_also.get("UMLDependency"), 1)
+        self.assertEqual(self.doc.last_delete_also.get("UMLAssociation"), 1)
+        self.assertGreater(count, 1)
+        ends = {"UMLGeneralization": ("Child", "Parent"), "UMLDependency": ("Client", "Supplier"),
+                "UMLAssociationEnd": ("Participant",)}
+        for el in self.doc.elements():
+            for name in ends.get(el.type, ()):
+                self.assertIn(name, el.refs, el.type)
+            if el.type.endswith("View") and el.type.startswith("UML") and el.parent.slot == "DiagramView":
+                self.assertIn("Model", el.refs, el.type)
+        self.doc.save(self.out)
+        self.assertEqual(edit.validate_file(self.out), [])
 
     def test_members_can_be_left_out(self):
         self.build(members=False)
@@ -531,13 +568,19 @@ class ClassDiagramTests(unittest.TestCase):
         # StarUML 5.0.2.1570 이 스스로 잰 크기. 상자를 일부러 10x10 으로 써 넣고, StarUML 이
         # 최소 크기로 넓힌 값을 capture_diagrams.ps1 -Check 의 boxes 로 읽어 왔다.
         library = doc_mod.Document.load(LIBRARY)
-        for name, measured in [("LoanService", (215, 69)), ("Catalog", (158, 46)), ("Member", (102, 72)),
-                               ("LibraryItem", (103, 69)), ("Book", (67, 46)), ("Dvd", (106, 46))]:
-            model = library.find("Class::" + name)
+        for name, measured in [("LoanService", (215, 69)), ("Catalog", (158, 56)), ("Member", (102, 82)),
+                               ("LibraryItem", (103, 69)), ("Book", (67, 56)), ("Dvd", (106, 56))]:
+            model = library.find("Library::" + name)
             self.assertEqual(cls.box_size(library, model, "UMLClassView", True)[:2], measured, name)
+        # 칸을 숨긴 상자(hide_empty)
         for name, stereotype, measured in [("ReservationQueue", "", (115, 30)), ("연체료계산기", "control", (76, 36))]:
             model = self.doc.create("UMLClass", self.owner, attrs={"Name": name, "StereotypeName": stereotype})
-            self.assertEqual(cls.box_size(self.doc, model, "UMLClassView", True)[:2], measured, name)
+            self.assertEqual(cls.box_size(self.doc, model, "UMLClassView", True, True)[:2], measured, name)
+        # 내용이 없는 요소. 클래스와 열거형은 빈 칸을 그리고, 액터와 인터페이스는 그리지 않는다.
+        for kind, name, measured in [("UMLClass", "Empty", (46, 43)), ("UMLEnumeration", "Color", (102, 56)),
+                                     ("UMLActor", "Clerk", (40, 78)), ("UMLInterface", "Printable", (85, 36))]:
+            model = self.doc.create(kind, self.owner, attrs={"Name": name})
+            self.assertEqual(cls.box_size(self.doc, model, cls.NODE_VIEWS[kind], True)[:2], measured, name)
 
 
 class CommandLineTests(unittest.TestCase):
@@ -614,11 +657,218 @@ class CommandLineTests(unittest.TestCase):
     def test_shipped_sample_is_what_the_shipped_edits_produce(self):
         # assets/samples 의 library.uml 은 library.edits.json 을 빈 프로젝트에 적용한 결과다.
         empty = self.dir / "empty.uml"
-        edit.main(["new", str(empty), "--title", "Library", "--packages", "Class,ClassDiagram,SequenceDiagram"])
+        edit.main(["new", str(empty), "--title", "Library", "--packages", "Library"])
         self.assertEqual(edit.main(["apply", str(empty), str(LIBRARY.with_name("library.edits.json")),
                                     "-o", str(self.dir / "out.uml")]), 0)
         strip = lambda path: GUID.sub("GUID", path.read_text(encoding="utf-8"))
         self.assertEqual(strip(self.dir / "out.uml"), strip(LIBRARY))
+
+    # ---------------------------------------------------------------- 유스케이스와 액티비티
+
+    USECASES = [
+        {"op": "create", "as": "who", "type": "UMLActor", "in": "Design Model", "name": "Clerk"},
+        {"op": "create", "as": "ext", "type": "UMLActor", "in": "Design Model", "name": "Bank"},
+        {"op": "create", "as": "a", "type": "UMLUseCase", "in": "Design Model", "name": "Lend"},
+        {"op": "create", "as": "b", "type": "UMLUseCase", "in": "Design Model", "name": "Check"},
+        {"op": "create", "as": "c", "type": "UMLUseCase", "in": "Design Model", "name": "Pay"},
+        {"op": "create", "as": "l", "type": "UMLAssociation", "in": "Design Model"},
+        {"op": "create", "type": "UMLAssociationEnd", "in": "@l", "refs": {"Participant": "@who"}},
+        {"op": "create", "type": "UMLAssociationEnd", "in": "@l", "refs": {"Participant": "@a"}},
+        {"op": "create", "as": "r", "type": "UMLAssociation", "in": "Design Model"},
+        {"op": "create", "type": "UMLAssociationEnd", "in": "@r", "refs": {"Participant": "@c"}},
+        {"op": "create", "type": "UMLAssociationEnd", "in": "@r", "refs": {"Participant": "@ext"}},
+        {"op": "create", "type": "UMLInclude", "in": "Design Model", "refs": {"Base": "@a", "Addition": "@b"}},
+        {"op": "create", "type": "UMLExtend", "in": "Design Model", "refs": {"Extension": "@c", "Base": "@a"}},
+    ]
+    FLOW = {"op": "activity", "in": "Design Model", "name": "Flow",
+            "lanes": [{"as": "x", "name": "Left"}, {"as": "y", "name": "Right"}],
+            "nodes": [{"as": "s", "kind": "initial", "lane": "x"}, {"as": "a", "name": "Ask", "lane": "x"},
+                      {"as": "d", "kind": "decision", "lane": "y"}, {"as": "b", "name": "Save", "lane": "y"},
+                      {"as": "e", "kind": "final", "lane": "x"}],
+            "flows": [{"from": "s", "to": "a"}, {"from": "a", "to": "d"}, {"from": "d", "to": "b", "guard": "ok"},
+                      {"from": "d", "to": "a", "guard": "retry"}, {"from": "b", "to": "e"}]}
+
+    def views(self, name):
+        result = doc_mod.Document.load(self.dir / "out.uml")
+        diagram = next(e for e in result.elements() if e.name == name and e.type.endswith("Diagram"))
+        return result, diagram, list(diagram.owned["DiagramView"].cols["OwnedViews"])
+
+    def test_usecase_diagram_puts_actors_outside_and_arrows_the_right_way(self):
+        self.assertEqual(self.run_apply(self.USECASES + [
+            {"op": "usecase_diagram", "in": "Design Model", "name": "UC", "boundary": "System",
+             "elements": ["@who", "@ext", "@a", "@b", "@c"], "right": ["@ext"]}]), 0)
+        result, _, views = self.views("UC")
+        box = {result.index[v.refs["Model"].guid].name: v for v in views if "Model" in v.refs and "Head" not in v.refs}
+        left = lambda v: int(v.attrs["Left"])
+        edge = next(v for v in views if v.type == "UMLSystemBoundaryView")
+        self.assertEqual(edge.attrs["Caption"], "System")
+        self.assertNotIn("Model", edge.refs)
+        inside = lambda v: left(edge) < left(v) and left(v) + int(v.attrs["Width"]) < left(edge) + int(edge.attrs["Width"])
+        self.assertEqual({n: inside(v) for n, v in box.items()},
+                         {"Clerk": False, "Bank": False, "Lend": True, "Check": True, "Pay": True})
+        self.assertLess(left(box["Clerk"]), left(box["Lend"]))
+        self.assertGreater(left(box["Bank"]), left(box["Pay"]))
+        # 화살촉(Head)은 포함되는 쪽과 확장되는 쪽이다.
+        ends = {v.type: (v.refs["Tail"].guid, v.refs["Head"].guid, v.owned["StereotypeLabel"].attrs["Text"])
+                for v in views if v.type in ("UMLIncludeView", "UMLExtendView")}
+        self.assertEqual(ends["UMLIncludeView"], (box["Lend"].guid, box["Check"].guid, "<<include>>"))
+        self.assertEqual(ends["UMLExtendView"], (box["Pay"].guid, box["Lend"].guid, "<<extend>>"))
+
+    def test_include_and_extend_labels_stay_with_their_own_line(self):
+        # StarUML 의 기본 위치에서는 <<include>> 가 옆의 확장 선에 붙어 둘이 바뀐 것처럼 보였다.
+        usecase = edit._load("staruml5_usecase")
+        lines = [[(349, 162), (466, 162)], [(349, 177), (488, 214)]]
+        labels = []
+        for line in lines:
+            usecase.place_stereotype("<<include>>", line, lines, [], labels)
+        for label, own, other in ((labels[0], *lines), (labels[1], *reversed(lines))):
+            self.assertFalse(usecase._crosses(*own, label, 0))
+            self.assertTrue(usecase._crosses(*own, label, 8))
+            self.assertFalse(usecase._crosses(*other, label, 8))
+
+    def test_usecase_diagram_reads_back_as_it_was_written(self):
+        made = {"op": "usecase_diagram", "in": "Design Model", "name": "UC", "boundary": "System",
+                "elements": ["@who", "@ext", "@a", "@b", "@c"], "right": ["@ext"]}
+        self.assertEqual(self.run_apply(self.USECASES + [made]), 0)
+        result = doc_mod.Document.load(self.dir / "out.uml")
+        one = next(b for b in edit._load("staruml5_usecase").describe_usecases(result) if b["name"] == "UC")
+        self.assertEqual((one["in"], one["boundary"], one["right"], one["not_read"]),
+                         ("Design Model", "System", ["Design Model::Bank"], {}))
+        self.assertEqual(sorted(one["elements"]), sorted(f"Design Model::{n}" for n in ("Clerk", "Bank", "Lend", "Check", "Pay")))
+
+    def test_usecase_diagram_refuses_a_class(self):
+        self.assertEqual(self.run_apply([
+            {"op": "create", "as": "k", "type": "UMLClass", "in": "Design Model", "name": "K"},
+            {"op": "usecase_diagram", "in": "Design Model", "name": "UC", "elements": ["@k"]}]), 2)
+
+    def test_usecase_sizes_are_what_staruml_measures(self):
+        usecase = edit._load("staruml5_usecase")
+
+        class Named:
+            attrs: dict = {}
+
+            def __init__(self, name):
+                self.name = name
+        for name, size in (("도서 대출", (95, 45)), ("Search catalog", (132, 45)), ("연체료 정산", (96, 45))):
+            self.assertEqual(usecase.usecase_size(Named(name)), size)
+
+    def test_activity_sizes_are_what_staruml_measures(self):
+        activity = edit._load("staruml5_activity")
+        for kind, name, size in (("action", "대출 신청", (90, 25)), ("action", "회원 정보 조회", (93, 25)),
+                                 ("decision", "", (50, 30)), ("initial", "", (20, 20)), ("final", "", (26, 26))):
+            self.assertEqual(activity.node_size(kind, name), size)
+
+    def test_activity_reads_back_as_it_was_written(self):
+        self.assertEqual(self.run_apply([self.FLOW]), 0)
+        result, diagram, views = self.views("Flow")
+        back = edit._load("staruml5_activity").describe_activities(result)
+        one = next(b for b in back if b["name"] == "Flow")
+        names = {n["as"]: (n["kind"], n.get("name", "")) for n in one["nodes"]}
+        self.assertEqual(sorted(names.values()), sorted(
+            (n.get("kind", "action"), n.get("name", "")) for n in self.FLOW["nodes"]))
+        self.assertEqual([lane["name"] for lane in one["lanes"]], ["Left", "Right"])
+        self.assertEqual({(names[f["from"]], names[f["to"]], f.get("guard")) for f in one["flows"]}, {
+            (("initial", ""), ("action", "Ask"), None), (("action", "Ask"), ("decision", ""), None),
+            (("decision", ""), ("action", "Save"), "ok"), (("decision", ""), ("action", "Ask"), "retry"),
+            (("action", "Save"), ("final", ""), None)})
+        self.assertEqual(one["not_read"], {})
+        # 구획의 이름표는 LabelView 여야 StarUML 이 연다(정의에는 NodeLabelView 로 되어 있다).
+        self.assertEqual({v.owned["NameLabel"].type for v in views if v.type == "UMLSwimlaneView"}, {"LabelView"})
+
+    def test_activity_can_be_replaced_without_leftovers(self):
+        self.assertEqual(self.run_apply([self.FLOW]), 0)
+        first = doc_mod.Document.load(self.dir / "out.uml")
+        one = edit._load("staruml5_activity").describe_activities(first)[0]
+        again = {"op": "activity", **{k: one[k] for k in ("in", "name", "lanes", "nodes", "flows")}}
+        path = self.dir / "again.json"
+        path.write_text(json.dumps({"edits": [one["delete"], again]}), encoding="utf-8")
+        self.assertEqual(edit.main(["apply", str(self.dir / "out.uml"), str(path), "-o", str(self.dir / "two.uml")]), 0)
+        second = doc_mod.Document.load(self.dir / "two.uml")
+        count = lambda d: sorted(e.type for e in d.elements())
+        self.assertEqual(count(first), count(second))
+
+    def test_activity_lines_stay_clear_of_boxes_and_of_each_other(self):
+        import random
+        activity = edit._load("staruml5_activity")
+        for seed in range(60):
+            rng = random.Random(seed)
+            n, lanes = rng.randint(4, 16), rng.randint(0, 3)
+            kinds = ["initial"] + [rng.choice(["action"] * 5 + ["decision", "fork", "join"]) for _ in range(n - 2)] + ["final"]
+            pairs = [(rng.randrange(max(0, i - 3), i), i) for i in range(1, n)]
+            pairs += [(rng.randrange(1, n - 1), rng.randrange(1, n - 1)) for _ in range(rng.randint(0, 3))]
+            pairs = [p for p in dict.fromkeys(pairs) if p[0] != p[1]]
+            lane_of = [rng.randrange(lanes) if lanes else 0 for _ in range(n)]
+            boxes, routes, _, _ = activity.lay_out(kinds, ["x" * rng.randint(2, 20)] * n, pairs, lane_of, ["lane"] * lanes)
+            for i in range(n):
+                for j in range(i):
+                    self.assertFalse(activity._hits(boxes[i], boxes[j]), seed)
+            for (a, b), points in zip(pairs, routes):
+                for (x1, y1), (x2, y2) in zip(points, points[1:]):
+                    self.assertTrue(x1 == x2 or y1 == y2, seed)
+                    for i in set(range(n)) - {a, b}:
+                        l, t, r, d = boxes[i]
+                        self.assertFalse(activity._hits((min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2)),
+                                                        (l + 1, t + 1, r - 1, d - 1)), seed)
+
+    def test_activity_refuses_an_arrow_to_nowhere_and_leaves_nothing(self):
+        bad = {**self.FLOW, "flows": [{"from": "s", "to": "zzz"}]}
+        self.assertEqual(self.run_apply([bad]), 2)
+        self.assertFalse((self.dir / "out.uml").exists())
+
+    def test_delete_refuses_a_path_shared_by_a_package_and_a_diagram(self):
+        # 이 파일에는 패키지 Part 와 클래스 다이어그램 Part 가 같은 자리에 있다. 다이어그램을 지우려고
+        # 이름 경로를 쓰면 패키지가 통째로 지워졌다.
+        self.assertEqual(self.run_apply([{"op": "delete", "target": "Design Model::Part"}]), 2)
+        self.assertFalse((self.dir / "out.uml").exists())
+        source = doc_mod.Document.load(SAMPLE)
+        diagram = next(e for e in source.elements() if e.type == "UMLClassDiagram" and e.name == "Part")
+        self.assertEqual(self.run_apply([{"op": "delete", "target": f"guid:{diagram.guid}"}]), 0)
+        result = doc_mod.Document.load(self.dir / "out.uml")
+        self.assertEqual(result.find("Design Model::Part").type, "UMLPackage")
+        self.assertEqual(result.find("Design Model::Part::Shape").type, "UMLClass")
+        self.assertNotIn(diagram.guid, result.index)
+
+    def test_member_added_to_a_box_with_hidden_compartments_is_reported(self):
+        def run(document, edits):
+            return [line for line in edit.apply_edits(document, edits) if "알림" in line]
+        for hide, expected in ((True, 1), (False, 0)):
+            document = doc_mod.Document.load(SAMPLE)
+            self.assertEqual(run(document, [
+                {"op": "create", "type": "UMLClass", "in": "Design Model::Part", "name": "Account"},
+                {"op": "class_diagram", "in": "Design Model::Part", "name": "D", "hide_empty": hide,
+                 "elements": ["Design Model::Part::Account"]}]), [])
+            notes = run(document, [{"op": "create", "type": "UMLAttribute", "in": "Design Model::Part::Account",
+                                    "name": "balance"}])
+            self.assertEqual(len(notes), expected, notes)
+
+    def test_reader_gives_the_guid_a_diagram_is_deleted_by(self):
+        source = doc_mod.Document.load(SAMPLE)
+        diagram = next(e for e in source.elements() if e.type == "UMLClassDiagram" and e.name == "Part")
+        reader = _load("staruml5_reader")
+        text = reader.to_markdown(reader.parse_project(SAMPLE), SAMPLE.name)
+        self.assertIn(f"guid:{diagram.guid}", text)
+
+    def test_reader_gives_the_guid_a_sequence_is_deleted_by(self):
+        # 시퀀스는 그림의 guid 가 아니라 sequences 의 "set" 으로 지운다. 읽기 결과에 그 값이 나와야 한다.
+        reader = _load("staruml5_reader")
+        text = reader.to_markdown(reader.parse_project(LIBRARY), LIBRARY.name)
+        found = seq.describe_sequences(doc_mod.Document.load(LIBRARY))
+        self.assertEqual(len(found), 1)
+        self.assertIn("지울 때는 " + found[0]["set"], text)
+
+    def test_making_a_second_element_of_the_same_name_is_reported(self):
+        document = doc_mod.Document.load(SAMPLE)
+        log = edit.apply_edits(document, [
+            {"op": "create", "type": "UMLClass", "in": "Design Model::Part", "name": "Shape"},
+            {"op": "create", "type": "UMLClass", "in": "Design Model::Part", "name": "아직없는것"}])
+        self.assertEqual(len([line for line in log if "알림" in line]), 1, log)
+
+    def test_deleting_a_diagram_says_the_model_stays_and_names_the_lost_default(self):
+        document = doc_mod.Document.load(SAMPLE)
+        diagram = next(e for e in document.elements() if e.type == "UMLClassDiagram" and e.name == "Part")
+        log = edit.apply_edits(document, [{"op": "delete", "target": f"guid:{diagram.guid}"}])
+        self.assertTrue(any("그림만" in line for line in log), log)
+        self.assertTrue(any("기본 다이어그램" in line for line in log), log)
 
     def test_bad_edit_leaves_no_output_and_reports_which_edit(self):
         code = self.run_apply([

@@ -322,9 +322,11 @@ def off_diagram_guids(project: Project) -> set[str]:
     (동작, 컨테이너 등)는 제외하려고, 이 파일에서 한 번이라도 그려진 종류만 따진다.
     """
     drawable = {n.type for n in project.nodes if has_view(n)}
+    # 시퀀스 다이어그램에 그려진 객체의 클래스는 그 객체를 통해 그림에 나와 있다.
+    drawn_as_object = {n.refs.get("Classifier") for n in project.nodes if n.type == "UMLObject" and has_view(n)}
     return {
         n.guid for n in project.nodes
-        if n.type in drawable and not has_view(n) and not n.is_view
+        if n.type in drawable and not has_view(n) and not n.is_view and n.guid not in drawn_as_object
     }
 
 
@@ -367,8 +369,19 @@ def _diagram_line(diagram: Node, index: dict[str, Node]) -> str:
     named = [f"{t.kind} `{t.name}`" for t in shown if t.name]
     unnamed = Counter(t.kind for t in shown if not t.name)
     owner = qualified_name(diagram.parent) if diagram.parent else ""
+    # guid 를 함께 적는다. 다이어그램은 패키지와 이름이 같은 경우가 많아 이름 경로로는 가리킬 수 없을 때가 있다.
     line = f"- `{diagram.name or '(이름 없음)'}` ({diagram.kind}"
-    line += f", 위치: `{owner}`)" if owner else ")"
+    line += f", 위치: `{owner}`" if owner else ""
+    line += f", guid:{diagram.guid}"
+    if diagram.type == "UMLSequenceDiagram":
+        # 시퀀스는 그림만이 아니라 객체와 메시지까지 든 묶음(CollaborationInstanceSet)을 지워야 한다.
+        # staruml5_edit.py sequences 가 "set" 으로 내는 값과 같다.
+        holder = diagram.parent
+        while holder is not None and holder.type != "UMLCollaborationInstanceSet":
+            holder = holder.parent
+        if holder is not None:
+            line += f", 지울 때는 guid:{holder.guid}"
+    line += ")"
     if named:
         line += ": " + ", ".join(named)
     if unnamed:

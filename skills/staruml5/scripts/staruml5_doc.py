@@ -339,8 +339,12 @@ class Document:
             cur = cur.parent
         return "::".join(reversed(parts))
 
-    def find(self, spec: "str | Element") -> Element:
-        """guid:XXXX 또는 '패키지::클래스' 같은 경로로 요소를 찾는다."""
+    def find(self, spec: "str | Element", exact: bool = False) -> Element:
+        """guid:XXXX 또는 '패키지::클래스' 같은 경로로 요소를 찾는다.
+
+        exact 는 지울 대상을 찾을 때 쓴다. 같은 경로에 모델 요소와 다이어그램이 함께 있으면
+        모델 요소를 고르지 않고 거부한다. 다이어그램을 지우려다 같은 이름의 패키지를 지우는 일을 막는다.
+        """
         if isinstance(spec, Element):
             return spec
         if spec.startswith("guid:"):
@@ -358,6 +362,11 @@ class Document:
             # 다이어그램은 자신이 그리는 패키지나 유스케이스와 이름이 같은 경우가 많다.
             # 이름 경로는 모델 요소를 먼저 가리키고, 다이어그램은 다른 후보가 없을 때만 고른다.
             elements_only = [c for c in found if not c.type.endswith("Diagram")]
+            last = i == spec.count("::")
+            if exact and last and elements_only and len(elements_only) < len(found):
+                listed = ", ".join(f"guid:{f.guid} ({f.type})" for f in found[:6])
+                raise DocError(f"'{spec}' 경로에 모델 요소와 다이어그램이 함께 있습니다. "
+                               f"어느 것인지 guid 로 지정하세요: {listed}")
             found = elements_only or found
             if not found:
                 raise DocError(f"경로를 찾을 수 없습니다: {spec} ('{part}' 없음)")
@@ -542,16 +551,61 @@ class Document:
             raise
         return el
 
+    # 한쪽 끝을 잃으면 뜻이 없어지는 요소: {종류: 끝을 가리키는 참조}. StarUML 도 함께 지운다.
+    _ENDS = {
+        "UMLGeneralization": ("Child", "Parent"), "UMLDependency": ("Client", "Supplier"),
+        "UMLInclude": ("Base", "Addition"), "UMLExtend": ("Base", "Extension"),
+        "UMLMessage": ("Sender", "Receiver"), "UMLStimulus": ("Sender", "Receiver"),
+        "UMLTransition": ("Source", "Target"),
+        "View": ("Model",), "EdgeView": ("Head", "Tail"),
+    }
+
+    def _orphaned_by(self, doomed: set[str]) -> list[Element]:
+        """doomed 가 사라지면 끝을 잃는 관계와, 가리킬 모델을 잃는 그림 요소."""
+        found = []
+        for other in self.elements():
+            if other.guid in doomed or other.parent is None:
+                continue
+            lost = lambda names: any(n in other.refs and other.refs[n].guid in doomed for n in names)
+            if other.type == "UMLAssociationEnd":
+                if lost(("Participant",)) and other.parent.guid not in doomed:
+                    found.append(other.parent)           # 끝 하나를 잃은 연관은 통째로 지운다
+                continue
+            for ancestor in self.meta.chain(other.type):
+                if ancestor in self._ENDS and lost(self._ENDS[ancestor]):
+                    found.append(other)
+                    break
+        return found
+
     def delete(self, el: Element) -> int:
-        """요소와 그 안의 모든 것을 지우고, 이를 가리키던 참조도 함께 지운다."""
+        """요소와 그 안의 모든 것을 지우고, 이를 가리키던 참조도 함께 지운다.
+
+        지워진 요소에 걸려 있던 관계와 그 요소를 그린 그림 요소도 함께 지운다. 남겨 두면 끝이 없는
+        관계와 모델이 없는 상자가 파일에 남는다. 함께 지운 것은 last_delete_also 에 종류별로 남긴다.
+        """
         if el.parent is None:
             raise DocError("최상위 요소는 지울 수 없습니다.")
-        doomed = {e.guid for e in el.walk()}
-        parent = el.parent
-        if parent.owned.get(el.slot) is el:
-            del parent.owned[el.slot]
-        else:
-            parent.cols[el.slot] = [i for i in parent.cols.get(el.slot, []) if i is not el]
+        tops, doomed = [el], {e.guid for e in el.walk()}
+        also: dict[str, int] = {}
+        while True:
+            extra = [e for e in self._orphaned_by(doomed) if e.guid not in doomed]
+            if not extra:
+                break
+            for one in extra:
+                if one.guid in doomed:
+                    continue
+                tops.append(one)
+                also[one.type] = also.get(one.type, 0) + 1
+                doomed |= {e.guid for e in one.walk()}
+        self.last_delete_also = also
+        for top in tops:
+            parent = top.parent
+            if parent is None or parent.guid in doomed:
+                continue                                 # 부모가 함께 사라진다
+            if parent.owned.get(top.slot) is top:
+                del parent.owned[top.slot]
+            else:
+                parent.cols[top.slot] = [i for i in parent.cols.get(top.slot, []) if i is not top]
         for guid in doomed:
             del self.index[guid]
         for other in self.elements():

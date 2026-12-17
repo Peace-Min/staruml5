@@ -148,6 +148,11 @@ def extract_containment(src_dir: Path) -> tuple[dict, list[str]]:
     return table, problems
 
 
+# 소스의 정의와 실제로 만드는 객체가 다른 자리. StarUML 은 실제 객체의 종류로 저장하고, 정의대로 쓴 파일은
+# "Invalid class typecast" 로 열지 못한다. PUMLSwimlaneView.Setup 이 LabelView 를 만든다.
+CORRECTIONS = {("UMLSwimlaneView", "NameLabel"): "LabelView"}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("src_dir", help="StarUML 5.0 소스의 staruml/src 폴더")
@@ -155,6 +160,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     meta, problems = extract(Path(args.src_dir))
+    for (name, slot), type_name in CORRECTIONS.items():
+        next(r for r in meta["classes"][name]["references"] if r["name"] == slot)["type"] = type_name
     containment, more = extract_containment(Path(args.src_dir))
     problems += more
     for name in containment:

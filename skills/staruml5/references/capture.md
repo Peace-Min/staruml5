@@ -6,8 +6,8 @@ StarUML 5.0이 직접 그린 다이어그램을 PNG로 뽑는다. 자체 렌더�
 드라이버는 `scripts/capture_diagrams.ps1` 하나다. StarUML을 COM 자동화로 최소화해서 띄우고, 프로젝트를 열고,
 다이어그램마다 `ExportDiagramAsBitmap`을 호출한 뒤 PNG로 바꾼다. 프로젝트는 저장하지 않는다.
 
-아래 명령은 이 저장소의 최상위 폴더에서 실행한 그대로다. 플러그인으로 설치했으면 `skills\staruml5`를
-스킬 폴더 경로로 바꾼다.
+아래에서 `<스킬경로>`는 `SKILL.md`가 있는 폴더다. 이 저장소의 최상위 폴더에서 실행한다면
+`skills\staruml5`다.
 
 ## 준비물
 
@@ -19,7 +19,7 @@ StarUML 5.0이 직접 그린 다이어그램을 PNG로 뽑는다. 자체 렌더�
 준비가 됐는지는 이것으로 확인한다. 둘째 줄이 `True`여야 한다.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File skills\staruml5\scripts\capture_diagrams.ps1 -SelfTest
+powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬경로>\scripts\capture_diagrams.ps1" -SelfTest
 ```
 
 ## 실행
@@ -27,36 +27,40 @@ powershell -NoProfile -ExecutionPolicy Bypass -File skills\staruml5\scripts\capt
 다이어그램 목록만 본다. 종류, 그림 요소 수, 이름이 나온다.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File skills\staruml5\scripts\capture_diagrams.ps1 "skills\staruml5\assets\samples\library.uml" -List
+powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬경로>\scripts\capture_diagrams.ps1" "<스킬경로>\assets\samples\library.uml" -List
 ```
 
 전부 PNG로 뽑는다.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File skills\staruml5\scripts\capture_diagrams.ps1 "skills\staruml5\assets\samples\library.uml" -OutDir out\shots
+powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬경로>\scripts\capture_diagrams.ps1" "<스킬경로>\assets\samples\library.uml" -OutDir out\shots
 ```
 
 골라서 뽑는다. `-Kind`(종류), `-NameLike`(이름 와일드카드), `-Guid`(다이어그램 ID)는 함께 쓸 수 있다.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File skills\staruml5\scripts\capture_diagrams.ps1 "skills\staruml5\assets\samples\library.uml" -OutDir out\shots_seq -Kind UMLSequenceDiagram
+powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬경로>\scripts\capture_diagrams.ps1" "<스킬경로>\assets\samples\library.uml" -OutDir out\shots_seq -Kind UMLSequenceDiagram
 ```
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File skills\staruml5\scripts\capture_diagrams.ps1 "skills\staruml5\assets\samples\library.uml" -OutDir out\shots_one -NameLike "도서 대출*"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬경로>\scripts\capture_diagrams.ps1" "<스킬경로>\assets\samples\library.uml" -OutDir out\shots_one -NameLike "도서 대출*"
 ```
 
-겹침을 숫자로 검사한다. `-Check`를 붙이면 뽑으면서 함께 검사한다. 시퀀스와 클래스 다이어그램이 대상이다.
+겹침을 숫자로 검사한다. `-Check`를 붙이면 뽑으면서 함께 검사한다. 시퀀스, 클래스, 유스케이스, 액티비티 다이어그램이 대상이다.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File skills\staruml5\scripts\capture_diagrams.ps1 "skills\staruml5\assets\samples\library.uml" -OutDir out\shots_check -Check
+powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬경로>\scripts\capture_diagrams.ps1" "<스킬경로>\assets\samples\library.uml" -OutDir out\shots_check -Check
 ```
 
-마지막 줄에 `checked 2 diagram(s): 0 overlap(s)`처럼 합계가 나온다. 겹치면 그 다이어그램 아래에 줄이 나온다.
+마지막 줄에 `checked 4 diagram(s): 0 overlap(s)`처럼 합계가 나온다. 겹치면 그 다이어그램 아래에 줄이 나온다.
 
 - 시퀀스: `OVERLAP  label '3 : 확인()' lies on the arrow of '3 : 확인()'`
-- 클래스: `OVERLAP  line 'A -> B' runs through box 'C'`, `box 'A' overlaps box 'B'`,
+- 클래스, 유스케이스, 액티비티: `OVERLAP  line 'A -> B' runs through box 'C'`, `box 'A' overlaps box 'B'`,
   `label '+items' lies on label '0..*'`
+- 액티비티: `line 'A -> B' lies on line 'C -> D'`(두 화살표가 포개져 하나로 보임)
+
+액티비티에 객체, 신호, 한 갈래 끝(`object`, `send`, `accept`, `flow_final`) 상자가 있으면 `NOTE`로 개수가 나온다.
+StarUML이 그 상자들의 좌표를 알려 주지 않아 검사에서 빠진 것이다. 그 주변은 그림으로 본다.
 
 겹침이 있어도 종료 코드는 0이다.
 
@@ -65,8 +69,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File skills\staruml5\scripts\capt
 - `NNN_다이어그램이름.png`: 번호는 이번 실행에서 뽑힌 순서다. 100% 배율, 여백은 StarUML이 정한다.
 - `captures.json`: 다이어그램마다 `name`, `kind`, `guid`, `pathname`, `views`, `width`, `height`, `status`.
   `-Check`를 썼으면 `overlaps` 목록(`label`, `on`, `of`)이 더 들어간다. `on`은 시퀀스에서 `arrow` 또는
-  `label`, 클래스 다이어그램에서 `box`, `line`, `label-box`, `label`이다. 클래스 다이어그램에는 `boxes`
-  (상자마다 `name`, `left`, `top`, `width`, `height`, StarUML이 글자를 재서 정한 크기)도 들어간다.
+  `label`, 나머지에서 `box`, `line`, `label-box`, `label`이다. 시퀀스가 아니면 `boxes`
+  (상자마다 `name`, `kind`, `left`, `top`, `width`, `height`, StarUML이 글자를 재서 정한 크기)도 들어간다.
   이름이 같은 다이어그램이 여럿이면 `kind`와 `guid`로 구분한다.
 
 종류 이름: `UMLClassDiagram`, `UMLSequenceDiagram`, `UMLUseCaseDiagram`, `UMLActivityDiagram`
@@ -79,18 +83,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File skills\staruml5\scripts\capt
 
 1. `-Check`로 뽑아 `overlap(s)`가 0인지 본다. 숫자로 판정하므로 놓치지 않는다.
 2. PNG를 열어 직접 본다. 숫자 검사가 다루지 않는 것(아래)을 여기서 잡는다.
-3. 문제가 있으면 편집을 고쳐 새 파일로 다시 쓰고 1부터 반복한다. 클래스 다이어그램은 `rows`로 자리를 바꾼다.
+3. 문제가 있으면 편집을 고쳐 새 파일로 다시 쓰고 1부터 반복한다. 클래스는 `rows`, 유스케이스는 `columns`로 자리를 바꾼다.
 
 `-Check`가 보는 것:
 
 - 시퀀스 다이어그램: 메시지 라벨(이름, 스테레오타입)이 화살표나 다른 라벨과 겹치는지.
-- 클래스 다이어그램: 상자끼리 겹치는지(한 상자가 다른 상자 안에 완전히 들어간 것은 겹침으로 보지 않는다),
-  선이 자기 양 끝이 아닌 상자를 지나가는지, 선의 라벨이 상자나 다른 라벨에 걸치는지.
+- 클래스, 유스케이스, 액티비티 다이어그램: 상자끼리 겹치는지(한 상자가 다른 상자 안에 완전히 들어간 것은 겹침으로 보지 않는다),
+  선이 자기 양 끝이 아닌 상자를 지나가는지, 선의 라벨이 상자나 다른 라벨에 걸치는지. 시스템 경계와 구획은 다른
+  상자를 담는 것이라 뺀다. 액티비티는 화살표끼리 25픽셀 넘게 포개지는지도 본다.
+  유스케이스와 액티비티는 라벨이 선 위에 놓이는지도 본다.
 
 보지 않는 것:
 
-- 선끼리 엇갈리거나 포개지는 것. 그림으로 본다.
-- 유스케이스, 액티비티 다이어그램. 검사 없이 뽑기만 한다.
+- 선끼리 엇갈리는 것, 액티비티가 아닌 그림에서 선끼리 포개지는 것. 그림으로 본다.
+- 액티비티의 객체, 신호, 한 갈래 끝 상자.
 - 시퀀스의 묶음 상자(alt, opt 등)와 활성 막대, 객체 상자의 겹침. 묶음 상자는 StarUML이 좌표를 알려 주지
   않는다(`GetOwnedViewAt`이 빈 값을 돌려준다).
 - 시퀀스에서 라벨이 다른 객체의 생명선을 가로지르는 것. 정상이라 세지 않는다.
@@ -104,6 +110,11 @@ COM은 새 사본을 띄우지 않고 켜져 있는 창에 붙는다. 그래서 
 - **다른 프로젝트나 빈 상태의 창**: 아무것도 하지 않고 종료 코드 5로 끝난다. 그 창에서 프로젝트를 열면
   사용자의 작업이 바뀌기 때문이다. 사용자에게 StarUML을 닫아 달라고 한 뒤 다시 실행한다.
   사용자의 StarUML을 대신 끝내지 않는다.
+
+쓰기 도구(`staruml5_edit.py`)는 StarUML과 무관하게 파일만 다루므로 StarUML이 켜져 있어도 동작한다. 다만
+사용자가 그 파일을 열어 둔 채 저장하면 도구가 읽은 내용과 어긋나므로, 저장하고 닫은 뒤에 작업한다.
+
+두 캡처를 동시에 실행하면 뒤에 시작한 쪽이 앞의 것이 끝날 때까지 기다린다(최대 10분).
 
 ## 함정
 

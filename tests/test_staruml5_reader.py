@@ -139,7 +139,8 @@ class SyntheticTests(unittest.TestCase):
         self.assertIn("찾지 못한 참조가 1개", self.md)
 
     def test_diagram_lists_shown_elements(self):
-        self.assertIn("- `주문도` (ClassDiagram, 위치: `설계`): Class `주문`", self.md)
+        # guid 가 함께 나와야 패키지와 이름이 같은 다이어그램도 가리킬 수 있다.
+        self.assertIn("- `주문도` (ClassDiagram, 위치: `설계`, guid:DG): Class `주문`", self.md)
 
     def test_elements_missing_from_every_diagram_are_marked(self):
         # 주문은 그림에 있고, 고객은 같은 종류인데 어느 그림에도 없다.

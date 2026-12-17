@@ -3,18 +3,27 @@
 `staruml5_edit.py apply 원본.uml 편집.json -o 결과.uml`에 주는 편집 파일의 전체 설명이다.
 예시는 `assets/samples/library.edits.json`(도서 대출)에 통째로 있다.
 
+예시의 `Library`는 그 예시 파일의 패키지 이름일 뿐이다. 패키지 구조는 파일마다 다르다. 클래스와
+다이어그램을 한 패키지에 두는 파일도 있고, 기능별 패키지(`Design Model::Part`)나 종류별 패키지로 나눈
+파일도 있다. 실제 경로는 읽기 결과에서 찾아 쓰고, 새 요소의 위치는 `SKILL.md`의 "새 요소의 위치"대로 정한다.
+
 ## 요소를 가리키는 방법
 
-- `"Class::Book"` 이름 경로. 최상위 프로젝트 이름은 쓰지 않는다.
-- `"guid:XXXXXXXXXXXXXXXXXXXXXXXX"` 같은 이름이 여럿일 때. guid는 읽기 결과와 적용 출력에 나온다.
-- `"@별칭"` 같은 편집 파일에서 `"as"`로 붙인 이름.
+- `"Library::Book"` 이름 경로. 최상위 프로젝트 이름은 쓰지 않는다. 깊은 경로도 같다
+  (`"Design Model::Part::Shape"`).
+- `"guid:XXXXXXXXXXXXXXXXXXXXXXXX"` 같은 이름이 여럿일 때, 그리고 다이어그램을 지울 때. 다이어그램의 guid는
+  읽기 결과의 다이어그램 줄에 나온다. 시퀀스는 값이 둘이다. `guid:`는 그림 자체이고, "지울 때는 guid:"는
+  객체와 메시지까지 든 묶음이다(`sequences` 출력의 `"set"`, 적용 출력의 `만듦:` 줄과 같은 값). 시퀀스를 지우거나 다시
+  만들 때는 묶음의 값을 쓴다. 클래스 같은 모델 요소의 guid는 읽기 결과에 나오지 않는다. 이름 경로가 겹치면
+  도구의 오류 문구가 후보의 guid를 알려 준다.
+- `"@별칭"` 같은 편집 파일에서 `"as"`로 붙인 이름. `create`와 다이어그램을 만드는 명령 모두 `"as"`를 받는다.
 - `"/"` 프로젝트 자체. 최상위 패키지를 만들 때 `"in": "/"`로 쓴다.
 
 ## 모델 요소: create, set, delete
 
 ```json
 {"edits": [
-  {"op": "create", "as": "c", "type": "UMLClass", "in": "Class", "name": "LoanService",
+  {"op": "create", "as": "c", "type": "UMLClass", "in": "Library", "name": "LoanService",
    "attrs": {"Documentation": "설명", "StereotypeName": "control"}},
   {"op": "create", "type": "UMLAttribute", "in": "@c", "name": "maxLoans",
    "attrs": {"TypeExpression": "int", "Visibility": "vkPrivate", "InitialValue": "5"}},
@@ -23,26 +32,25 @@
    "attrs": {"TypeExpression": "string"}},
   {"op": "create", "type": "UMLParameter", "in": "@op",
    "attrs": {"DirectionKind": "pdkReturn", "TypeExpression": "bool"}},
-  {"op": "create", "type": "UMLGeneralization", "in": "Class",
-   "refs": {"Child": "Class::Book", "Parent": "Class::LibraryItem"}},
-  {"op": "create", "type": "UMLDependency", "in": "Class",
-   "refs": {"Client": "@c", "Supplier": "Class::Catalog"}},
-  {"op": "create", "as": "a", "type": "UMLAssociation", "in": "Class"},
+  {"op": "create", "type": "UMLGeneralization", "in": "Library",
+   "refs": {"Child": "Library::Book", "Parent": "Library::LibraryItem"}},
+  {"op": "create", "type": "UMLDependency", "in": "Library",
+   "refs": {"Client": "@c", "Supplier": "Library::Catalog"}},
+  {"op": "create", "as": "a", "type": "UMLAssociation", "in": "Library"},
   {"op": "create", "type": "UMLAssociationEnd", "in": "@a",
-   "refs": {"Participant": "@c"}, "attrs": {"Multiplicity": "1"}},
-  {"op": "create", "type": "UMLAssociationEnd", "in": "@a", "name": "members",
-   "refs": {"Participant": "Class::Member"},
-   "attrs": {"Multiplicity": "0..*", "Aggregation": "akComposite"}},
-  {"op": "set", "target": "Class::Book", "attrs": {"Documentation": "고친 설명"}},
-  {"op": "delete", "target": "Class::Old"}
+   "refs": {"Participant": "Library::Catalog"}, "attrs": {"Aggregation": "akComposite"}},
+  {"op": "create", "type": "UMLAssociationEnd", "in": "@a", "name": "items",
+   "refs": {"Participant": "Library::LibraryItem"}, "attrs": {"Multiplicity": "0..*"}},
+  {"op": "set", "target": "Library::Book", "attrs": {"Documentation": "고친 설명"}},
+  {"op": "delete", "target": "Library::Old"}
 ]}
 ```
 
 `"in"`은 새 요소를 담을 부모다. 들어갈 자리는 종류에 맞춰 자동으로 고른다(속성은 `Attributes`, 연산은
 `Operations`). 자리가 여럿이면 `"where"`로 지정한다. StarUML 화면에서 만들 수 없는 조합(패키지 바로 아래의
-속성 같은 것)은 도구가 거부한다.
+속성 같은 것)은 도구가 거부한다. 형식 규칙상으로는 되는 조합을 그래도 만들어야 하면 `"force": true`를 준다.
 
-자주 쓰는 종류와 꼭 필요한 참조.
+자주 쓰는 종류와 꼭 필요한 참조. 표의 "패키지"에는 `UMLModel`(StarUML이 기본으로 만드는 `Design Model` 등)도 들어간다.
 
 | 종류 | 담는 곳 (`in`) | 참조 (`refs`) |
 |---|---|---|
@@ -56,8 +64,27 @@
 | UMLAssociation + UMLAssociationEnd 2개 | 패키지, 끝은 연관 안 | 끝마다 `Participant` |
 | UMLInclude, UMLExtend | 패키지 | `Base` 와 `Addition` 또는 `Extension` |
 
-값이 기본값과 같으면 저장되지 않는다(예: `Visibility`의 `vkPublic`). 양방향 관계의 반대쪽은 자동으로 맞춰진다.
-다른 종류와 속성은 `types`, `describe 종류이름`으로 본다.
+- 값이 기본값과 같으면 저장되지 않는다(예: `Visibility`의 `vkPublic`). 양방향 관계의 반대쪽은 자동으로 맞춰진다.
+- 연산의 이름에는 괄호를 붙이지 않는다(`"name": "lend"`). 괄호와 매개변수는 그릴 때 붙는다.
+- 같은 자리에 같은 이름, 같은 종류의 요소를 또 만들면 만들어지고 `알림:`이 나온다. 막지는 않는다.
+- 합성과 집합은 `Aggregation`(`akComposite`, `akAggregate`)을 **전체 쪽 끝**에 준다. 마름모가 그 끝에 그려진다.
+  위 예시에서는 `Catalog`가 전체다.
+- 같은 두 클래스 사이에 연관을 여러 개 둘 수 있다(출발 공항과 도착 공항). 끝의 `name`(역할 이름)으로 구분한다.
+- 다른 종류와 속성은 `types`, `describe 종류이름`으로 본다.
+
+### delete가 함께 지우는 것
+
+`delete`는 그 요소와 그 안에 든 것을 지우고, 다음도 함께 지운다. 남겨 두면 끝이 없는 관계와 모델이 없는
+상자가 파일에 남기 때문이다.
+
+- 그 요소를 끝으로 갖는 관계: 일반화, 의존, 실체화, 연관, 포함, 확장, 메시지, 전이.
+- 그 요소를 그린 상자와, 그 상자에 붙은 선.
+
+적용 출력의 `함께 지움` 줄에 종류별 개수가 나온다. 사용자에게 전한다.
+
+같은 이름 경로에 모델 요소와 다이어그램이 함께 있으면(패키지 `Part`와 그 안의 다이어그램 `Part`가 아니라,
+같은 부모 아래의 패키지 `Part`와 다이어그램 `Part`) `delete`는 거부하고 둘의 guid와 종류를 알려 준다.
+그중 지우려는 것의 guid로 다시 쓴다.
 
 ## 클래스 다이어그램: class_diagram
 
@@ -65,55 +92,142 @@
 만들어 두고, 여기서는 가리키기만 한다.
 
 ```json
-{"op": "class_diagram", "in": "ClassDiagram", "name": "도서 대출 구조",
- "elements": ["@c", "Class::Catalog", "Class::Member", "Class::LibraryItem", "Class::Book"]}
+{"op": "class_diagram", "in": "Library", "name": "도서 대출 구조",
+ "elements": ["@c", "Library::Catalog", "Library::Member", "Library::LibraryItem", "Library::Book"]}
 ```
 
 - `elements`에는 클래스, 인터페이스, 열거형, 액터, 패키지를 넣을 수 있다.
 - 관계선은 따로 적지 않는다. 그린 요소들 사이에 모델에 있는 일반화, 실체화, 의존, 연관을 찾아 모두 그린다.
   일부만 그리려면 `"relations": [관계를 가리키는 목록]`, 선 없이 그리려면 `"relations": []`.
 - 자리는 자동으로 잡는다. 일반화는 부모가 위, 의존은 쓰는 쪽이 위, 연관은 첫째 끝이 위다.
-  자리를 직접 정하려면 `elements` 대신 `"rows": [["@base"], ["@c", "Class::Book"]]`처럼 위에서 아래로 줄을,
+  자리를 직접 정하려면 `elements` 대신 `"rows": [["@base"], ["@c", "Library::Book"]]`처럼 위에서 아래로 줄을,
   줄 안에서는 왼쪽부터 적는다.
 - 속성과 연산은 모델에서 읽어 그려진다. 다이어그램에 따로 적지 않는다. 이름만 그리려면 `"members": false`.
+- 속성이나 연산이 없는 클래스도 StarUML처럼 빈 칸 두 개를 그린다. 빈 칸 없이 이름만 그리려면
+  `"hide_empty": true`. 단, 숨긴 칸은 StarUML에서 "Suppress Attributes/Operations"를 켠 것과 같아서, 나중에
+  속성을 추가해도 그 그림에는 나오지 않는다. 액터와 인터페이스는 StarUML의 기본값대로 빈 칸을 그리지 않는다.
 - 화살촉은 일반화에서 부모 쪽, 의존에서 `Supplier` 쪽에 붙는다. 연관의 역할 이름과 다중성은
   `UMLAssociationEnd`의 `name`과 `Multiplicity`가 선 끝에 표시된다.
 - 여러 줄을 건너뛰는 선은 사이 줄의 상자를 피해 옆으로 지나가게 놓는다. 선끼리 엇갈리는 것은 줄이지
-  않으므로, 관계가 많은 클래스를 한 다이어그램에 다 넣으면 읽기 어렵다.
+  않는다. 캡처로 보고, 어색하면 `rows`로 자리를 바꾸거나 다이어그램을 나눈다.
 - 자기 자신과 이어진 연관은 그리지 않는다. 적용 결과에 `알림:`이 나온다.
-- 같은 두 클래스 사이에 같은 종류의 관계가 모델에 여러 개 있으면 적용 결과에 `알림:`이 나온다. 대개 그림에서만
-  지우고 모델에 남은 것이다. 사용자에게 알리고, 지울지는 사용자가 정한다.
-- 기존 클래스 다이어그램을 고치려면 그 다이어그램을 `delete`하고 `class_diagram`으로 다시 만든다.
-  이때 사람이 손으로 옮긴 위치는 사라진다. 모델의 클래스와 관계는 지워지지 않는다.
+- 같은 두 요소 사이에 이름, 스테레오타입, 역할 이름까지 같은 관계가 모델에 여러 개 있으면 `알림:`이 나온다.
+  같은 관계를 두 번 만든 것일 수 있다. 사용자에게 알리고, 지울지는 사용자가 정한다. 역할 이름이 다른 연관은
+  정상이라 알리지 않는다.
+- 기존 클래스 다이어그램을 고치려면 그 다이어그램을 guid로 `delete`하고 `class_diagram`으로 다시 만든다.
+  guid는 읽기 결과의 다이어그램 줄에 있다. 이때 사람이 손으로 옮긴 위치, 사선으로 그은 선, 패키지 상자 안에
+  넣은 배치, 기본 다이어그램 표시는 사라진다. 모델의 클래스와 관계는 지워지지 않는다.
+
+## 유스케이스 다이어그램: usecase_diagram
+
+액터와 유스케이스, 그 사이의 관계를 먼저 `create`로 만들고 여기서는 가리킨다.
+
+```json
+{"op": "usecase_diagram", "in": "Library", "name": "대출 업무", "boundary": "도서관 시스템",
+ "elements": ["Library::Clerk", "@pay", "Library::도서 대출", "Library::회원 확인"], "right": ["@pay"]}
+```
+
+- `elements`에는 액터(`UMLActor`)와 유스케이스(`UMLUseCase`)만 넣는다. 그 사이의 연관, 포함, 확장, 일반화, 의존은
+  모델에서 찾아 그린다. 일부만 그리려면 `"relations"`에 목록을, 선 없이 그리려면 `[]`를 준다.
+- 액터와 유스케이스는 `UMLAssociation`으로 잇는다. 끝(`UMLAssociationEnd`) 두 개의 `Participant`가 액터와
+  유스케이스다.
+- `UMLInclude`는 `Base`(포함하는 쪽)에서 `Addition`(포함되는 쪽)으로, `UMLExtend`는 `Extension`(확장하는 쪽)에서
+  `Base`(확장되는 쪽)로 화살표가 그려진다. `<<include>>`, `<<extend>>` 글자는 자동으로 붙는다.
+- `boundary`는 시스템 경계 상자의 제목이다. 빼면 상자를 그리지 않는다. 경계는 그림에만 있고 모델에는 없다.
+- `right`에 적은 액터는 오른쪽에 놓인다(결제 시스템 같은 외부 시스템). 나머지 액터는 왼쪽이다.
+- 유스케이스는 세로 줄로 놓인다. 왼쪽 액터와 이어진 것이 첫째 줄, 포함되거나 확장하는 것이 다음 줄이다. 직접
+  정하려면 `"columns": [["Library::도서 대출"], ["Library::회원 확인"]]`처럼 왼쪽 줄부터 적는다.
+- 기존 다이어그램을 고칠 때는 `staruml5_edit.py usecases 모델.uml`로 되읽는다. 다이어그램마다 `elements`, `right`,
+  `boundary`가 같은 형식으로 나온다. 함께 나오는 `"delete"`를 편집에 넣고 손본 내용으로 다시 만든다. 유스케이스를
+  모델에서 `delete`하기만 할 때는 그림의 상자와 선도 함께 지워지므로 다시 그리지 않아도 된다.
+- 연관의 끝 두 개는 어느 쪽을 먼저 만들어도 된다.
+
+## 액티비티 다이어그램: activity
+
+노드, 화살표, 구획(스윔레인)을 모델과 그림에 함께 만든다. `create`로 먼저 만들 것이 없다.
+
+```json
+{"op": "activity", "in": "Library", "name": "대출 절차",
+ "lanes": [{"as": "m", "name": "회원"}, {"as": "s", "name": "대출 시스템"}],
+ "nodes": [
+   {"as": "start", "kind": "initial", "lane": "m"},
+   {"as": "ask", "name": "대출 신청", "lane": "m"},
+   {"as": "ok", "kind": "decision", "lane": "s"},
+   {"as": "save", "name": "대출 기록 저장", "lane": "s"},
+   {"as": "end", "kind": "final", "lane": "m"}],
+ "flows": [
+   {"from": "start", "to": "ask"}, {"from": "ask", "to": "ok"},
+   {"from": "ok", "to": "save", "guard": "대출 가능"},
+   {"from": "ok", "to": "end", "guard": "연체 중"},
+   {"from": "save", "to": "end"}]}
+```
+
+| `kind` | 뜻 | 그림 |
+|---|---|---|
+| `action`(기본) | 동작 | 둥근 상자에 이름 |
+| `initial`, `final`, `flow_final` | 시작, 끝, 한 갈래만 끝 | 검은 점, 테 두른 점, 가위표 |
+| `decision`, `merge` | 조건으로 갈라짐, 다시 모임 | 마름모(StarUML에서는 둘이 같은 종류다) |
+| `fork`, `join` | 동시에 진행, 모두 끝나면 합침 | 굵은 막대(둘이 같은 종류다) |
+| `object` | 주고받는 자료 | 네모 상자에 `[이름]` |
+| `send`, `accept` | 신호 보냄, 신호 받음 | 튀어나온 상자, 파인 상자 |
+
+- 이름은 `action`, `object`, `send`, `accept`에만 쓴다. 그중 하나면 꼭 있어야 한다. 판단의 질문은 그림에
+  나오지 않으므로, 나가는 화살표의 `guard`로 조건을 적는다. 대괄호는 자동으로 붙으니 쓰지 않는다.
+- `guard`는 조건, `name`은 화살표의 이름이다. 둘 다 없어도 된다.
+- `lanes`는 왼쪽부터의 순서다. 노드의 `lane`을 빼면 이어진 노드의 구획을 따른다. 구획이 필요 없으면 `lanes`를
+  뺀다. StarUML은 노드가 어느 구획에 속하는지를 위치로만 나타낸다.
+- 흐름은 위에서 아래로 놓이고, 되돌아가는 화살표는 옆으로 돌아간다. 자리는 직접 정할 수 없다. 판단에서 나가는
+  화살표 중 `flows`에 먼저 적은 갈래가 곧게 내려가고 나머지는 옆으로 간다. 같은 구획에 남아 길게 이어지는 갈래를
+  먼저 적는다. 그림이 어색하면 이 순서부터 바꿔 본다.
+- 끝(`final`)은 여러 개여도 된다. "포기하면 끝"처럼 중간에 끝나는 갈래는 따로 끝을 두면 선이 짧아진다.
+- 막대(`fork`, `join`)의 길이는 이어진 노드들을 덮게 자동으로 정해지고 여러 구획에 걸칠 수 있다. `lane`은 막대의
+  기준 위치일 뿐이다.
+- 자기 자신으로 가는 화살표는 만들 수 없다.
+- `"in"`은 새로 만들 때는 패키지다. 도구가 그 아래에 `UMLActivityGraph`를 만들어 노드와 다이어그램을 넣는다.
+
+기존 액티비티를 고치려면 먼저 되읽는다.
+
+```
+python staruml5_edit.py activities 모델.uml
+```
+
+다이어그램마다 같은 형식의 JSON이 나온다. 함께 나오는 `"delete"` 객체를 편집의 첫 항목으로 쓰고, 손본 내용을 같은
+`"in"` 값으로 다시 만든다(`"op": "activity"`를 붙이고 `"delete"`와 `"not_read"`는 뺀다). `not_read`에 있는 것(메모,
+글상자, 다루지 않는 종류)은 다시 만들면 사라진다. 사용자에게 먼저 알린다.
 
 ## 시퀀스 다이어그램: sequence
 
 객체 상자, 생명선, 화살표, 번호 라벨, 묶음 상자까지 통째로 만든다.
 
 ```json
-{"op": "sequence", "in": "SequenceDiagram", "name": "도서 대출",
+{"op": "sequence", "in": "Library", "name": "도서 대출",
  "objects": [
-   {"as": "who", "class": "Class::Librarian"},
-   {"as": "svc", "class": "Class::LoanService"},
-   {"as": "cat", "class": "Class::Catalog"}
+   {"as": "who", "class": "Library::Librarian"},
+   {"as": "svc", "class": "Library::LoanService"},
+   {"as": "cat", "class": "Library::Catalog"},
+   {"as": "mail", "name": "메일 서버"}
  ],
  "messages": [
-   {"from": "who", "to": "svc", "name": "lend", "operation": "Class::LoanService::lend"},
+   {"from": "who", "to": "svc", "name": "lend", "operation": "Library::LoanService::lend"},
    {"from": "svc", "to": "cat", "name": "find"},
    {"from": "cat", "to": "svc", "name": "item", "kind": "return"},
    {"from": "svc", "to": "svc", "name": "대출 한도 확인"},
+   {"from": "svc", "to": "mail", "name": "반납일 안내", "kind": "send"},
    {"from": "svc", "to": "who", "name": "대출 완료", "kind": "return"},
    {"from": "svc", "to": "who", "name": "대출 거절", "kind": "return"}
  ],
  "fragments": [
-   {"kind": "alt", "from": 5, "to": 6,
-    "operands": [{"guard": "한도 이내", "to": 5}, {"guard": "한도 초과"}]}
+   {"kind": "alt", "from": 5, "to": 7,
+    "operands": [{"guard": "한도 이내", "to": 6}, {"guard": "한도 초과"}]}
  ]}
 ```
 
+- `"in"`은 다이어그램을 둘 패키지다. 도구가 그 아래에 `CollaborationInstanceSet`과 `InteractionInstanceSet`을
+  만들어 다이어그램을 넣는다(StarUML이 하는 것과 같다).
 - `objects`는 가로 순서, `messages`는 위에서 아래 순서다. 메시지 순서가 곧 번호다.
-- 객체는 `"class"`로 선언된 클래스나 액터를 가리킨다. `"name"`만 있는 객체는 어떤 클래스와도 연결되지
-  않으므로 쓰지 않는다. 필요한 클래스가 없으면 같은 편집 파일에서 `create`로 먼저 만든다.
+- 객체에는 `"class"`와 `"name"` 중 하나가 있어야 한다. `"class"`는 모델에 있는 클래스나 액터를 가리키고
+  상자에 `: LoanService`로 표시된다. `"name"`만 주면 어떤 클래스와도 연결되지 않은 객체가 되고 상자에 이름만
+  표시된다. 둘 다 주면 `이름 : 클래스`다. 언제 어느 쪽을 쓰는지는 `SKILL.md`의 "시퀀스의 객체"를 따른다.
 - `kind`: `call`(기본, 활성 막대 표시), `send`, `return`(점선), `create`, `destroy`.
 - `from`과 `to`가 같으면 자기 호출이다.
 - `call`에 `"operation"`을 주면 실제 연산과 연결된다. 그 밖에 `"arguments"`, `"return"`, `"iteration"`,
@@ -130,10 +244,3 @@ python staruml5_edit.py sequences 모델.uml
 같은 형식의 JSON이 나온다. 그 출력의 `"set"` 값을 `delete`하고 손본 내용으로 `sequence`를 다시 만든다.
 이때 사람이 손으로 옮긴 위치와 글상자는 사라진다. `not_read.other_views`가 0이 아니면 글상자나 메모가
 있다는 뜻이다. 글상자와 메모는 만들지도 되읽지도 않는다. 조건은 묶음 칸의 `guard`로 쓴다.
-
-## 새 리소스의 위치
-
-사용자가 위치를 말하지 않았으면, 그 종류가 이미 모여 있는 상위 패키지 바로 아래에 만든다. 예를 들어
-클래스가 `Class` 패키지에, 클래스 다이어그램이 `ClassDiagram` 패키지에 모여 있는 프로젝트라면 새 클래스는
-`Class` 바로 아래, 새 다이어그램은 `ClassDiagram` 바로 아래다. 그 아래의 하위 패키지로 나누는 일은 사람이
-한다. 사용자가 위치를 말한 경우에만 그 하위 패키지에 넣는다.

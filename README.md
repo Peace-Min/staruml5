@@ -9,10 +9,11 @@ StarUML 5.0은 2006년에 나온 오픈소스 UML 도구이고, 지금도 이 �
 - **LLM은 내용만 쓴다.** "어떤 클래스가 있고, 누가 누구에게 무슨 메시지를 보내는가"를 짧은 JSON(편집 파일)으로
   쓰면 도구가 StarUML의 `.uml` 파일(XML)로 바꿔 쓴다. ID, 양방향 참조, 좌표는 도구가 맞춘다.
 - **다이어그램의 배치까지 파일에 쓴다.** 이미지를 만드는 것이 아니다. 상자와 선의 위치를 StarUML의 형식 그대로
-  `.uml` 파일에 써 넣으므로, StarUML에서 열면 클래스 다이어그램과 시퀀스 다이어그램이 이미 그려져 있다.
+  `.uml` 파일에 써 넣으므로, StarUML에서 열면 클래스, 유스케이스, 시퀀스, 액티비티 다이어그램이 이미 그려져 있다.
 - **StarUML이 그린 그림으로 확인한다.** StarUML을 최소화해 띄워 다이어그램을 PNG로 뽑고, 라벨과 상자와 선의
   겹침을 StarUML이 계산한 실제 좌표로 검사한다.
 - **원본은 고치지 않는다.** 결과는 항상 새 파일이고, 쓴 뒤 형식 검사를 통과해야 남는다.
+- **패키지 구조를 정해 두지 않는다.** 파일에 이미 있는 구조를 따르고, 새 프로젝트는 사용자가 원하는 구조로 만든다.
 - 읽기와 쓰기는 Python 3 기본 라이브러리만 쓴다. StarUML이 없어도, 인터넷이 없어도 된다.
 
 현행 StarUML(2.0 이후, `.mdj` 파일)과는 파일 형식이 다르다. 이 스킬은 5.0의 `.uml`만 다룬다.
@@ -26,17 +27,21 @@ StarUML 5.0은 2006년에 나온 오픈소스 UML 도구이고, 지금도 이 �
 |---|---|
 | ![클래스 다이어그램](docs/images/class-diagram.png) | ![시퀀스 다이어그램](docs/images/sequence-diagram.png) |
 
+| 유스케이스 다이어그램 | 액티비티 다이어그램 |
+|---|---|
+| ![유스케이스 다이어그램](docs/images/usecase-diagram.png) | ![액티비티 다이어그램](docs/images/activity-diagram.png) |
+
 편집 파일의 모양은 이렇다.
 
 ```json
 {"edits": [
-  {"op": "create", "as": "svc", "type": "UMLClass", "in": "Class", "name": "LoanService"},
+  {"op": "create", "as": "svc", "type": "UMLClass", "in": "Library", "name": "LoanService"},
   {"op": "create", "type": "UMLAttribute", "in": "@svc", "name": "maxLoans",
    "attrs": {"TypeExpression": "int", "Visibility": "vkPrivate", "InitialValue": "5"}},
-  {"op": "create", "type": "UMLDependency", "in": "Class",
-   "refs": {"Client": "@svc", "Supplier": "Class::Catalog"}},
-  {"op": "class_diagram", "in": "ClassDiagram", "name": "대출 처리",
-   "elements": ["@svc", "Class::Catalog", "Class::Book"]}
+  {"op": "create", "type": "UMLDependency", "in": "Library",
+   "refs": {"Client": "@svc", "Supplier": "Library::Catalog"}},
+  {"op": "class_diagram", "in": "Library", "name": "대출 처리",
+   "elements": ["@svc", "Library::Catalog", "Library::Book"]}
 ]}
 ```
 
@@ -91,18 +96,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File skills\staruml5\scripts\capt
 ## 확인된 범위
 
 - **읽고 그대로 다시 쓰면 원본과 바이트 단위로 같다.** StarUML이 저장한 실제 파일들로 확인했다.
-- **도구가 쓴 파일이 StarUML 5.0.2.1570에서 열리고 그림으로 그려진다.** 클래스 다이어그램과 시퀀스
-  다이어그램, 빈 프로젝트에서 시작한 파일 모두 확인했다.
+- **도구가 쓴 파일이 StarUML 5.0.2.1570에서 열리고 그림으로 그려진다.** 클래스, 유스케이스, 시퀀스,
+  액티비티 다이어그램과 빈 프로젝트에서 시작한 파일 모두 확인했다.
 - **상자의 크기 계산이 StarUML이 잰 값과 같다.** 테스트에 실측값이 들어 있다.
 
 ## 알아 둘 한계
 
-- **배치까지 쓰는 것은 클래스 다이어그램과 시퀀스 다이어그램뿐이다.** 유스케이스, 액티비티, 상태 다이어그램은
-  모델 요소만 만들 수 있고, 그 요소를 StarUML에서 열어 확인한 적은 없다.
+- **배치까지 쓰는 것은 클래스, 유스케이스, 시퀀스, 액티비티 다이어그램이다.** 상태, 협력, 컴포넌트, 배치
+  다이어그램은 모델 요소만 만들 수 있고, 그 요소를 StarUML에서 열어 확인한 적은 없다.
 - **기존 다이어그램은 부분 수정이 안 된다.** 지우고 다시 만든다. 사람이 손으로 옮긴 위치는 사라진다.
+- **요소를 다른 패키지로 옮길 수 없다.** StarUML에서 사람이 옮긴다.
+- **도구의 출력과 오류 문구는 한국어다.**
 - **관계가 많은 클래스 다이어그램은 선이 엇갈린다.** 선이 상자를 뚫지는 않게 놓지만 엇갈림은 줄이지 않는다.
-- 인터페이스, 열거형, 패키지 상자는 StarUML로 그려 확인하지 않았다.
-- 자기 자신과 이어진 연관은 클래스 다이어그램에 그리지 않는다.
+- 인터페이스, 열거형, 액터 상자는 내용이 없는 것만 StarUML로 그려 크기를 확인했다. 패키지 상자는 확인하지 않았다.
+- 자기 자신과 이어진 관계와 화살표는 그리지 않는다.
+- 액티비티의 객체, 신호, 한 갈래 끝 상자는 StarUML이 좌표를 알려 주지 않아 겹침 검사에서 빠진다.
 - 유닛 파일(`.unt`)로 쪼갠 프로젝트는 합쳐 읽지 않는다.
 - 겹침 검사는 선끼리의 엇갈림, 시퀀스의 묶음 상자와 활성 막대는 보지 않는다. 그림을 직접 봐야 한다.
 - 형식 규칙은 StarUML 5.0.1.1560의 소스에서 뽑았고, 5.0.2.1570이 저장한 파일과 어긋남이 없었다.

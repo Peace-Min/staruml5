@@ -185,8 +185,18 @@ def _compartment_slots(meta, view_type: str) -> list[str]:
     return found
 
 
-def box_size(document, model, view_type: str, members: bool) -> tuple[int, int, dict[str, bool]]:
-    """상자의 최소 크기와 칸마다의 표시 여부. StarUML 의 MeasureObjectMinSize 를 옮긴 것."""
+# 이 종류의 상자는 StarUML 이 처음 만들 때 속성 칸과 연산 칸을 숨긴다(UMLFacto 의 Option...Suppress 기본값).
+SUPPRESSED_BY_DEFAULT = {"UMLActorView", "UMLInterfaceView"}
+
+
+def box_size(document, model, view_type: str, members: bool,
+             hide_empty: bool = False) -> tuple[int, int, dict[str, bool]]:
+    """상자의 최소 크기와 칸마다의 표시 여부. StarUML 의 MeasureObjectMinSize 를 옮긴 것.
+
+    칸을 숨기는 것은 StarUML 에서 그 상자의 Suppress Attributes/Operations 를 켠 것과 같다. 숨긴 칸은
+    나중에 속성을 추가해도 그림에 나오지 않는다. 그래서 클래스와 열거형은 StarUML 의 기본값대로
+    빈 칸도 그리고, hide_empty 를 준 경우에만 빈 칸을 숨긴다.
+    """
     meta = document.meta
     stereotype = stereotype_text(model, view_type)
     width = label_width(model.name, bold=True)
@@ -199,35 +209,40 @@ def box_size(document, model, view_type: str, members: bool) -> tuple[int, int, 
     shown = {}
     for slot, _ in _compartment_slots(meta, view_type):
         items = _compartment_items(document, model, slot)
-        # 내용이 없는 칸은 숨긴다. 빈 칸 두 줄이 그려지지 않아 StarUML 에서 그린 상자와 같은 모양이 된다.
-        shown[slot] = bool(items) and (members or slot == "EnumerationLiteralCompartment")
+        if slot == "TemplateParameterCompartment":
+            shown[slot] = bool(items)                    # StarUML 이 그릴 때 스스로 다시 정한다
+        elif not (members or slot == "EnumerationLiteralCompartment"):
+            shown[slot] = False
+        else:
+            shown[slot] = bool(items) or not (hide_empty or view_type in SUPPRESSED_BY_DEFAULT)
         if shown[slot]:
-            width = max(width, max(label_width(item) for item in items) + 2 * COMPARTMENT_MARGIN)
+            width = max(width, max((label_width(item) for item in items), default=0) + 2 * COMPARTMENT_MARGIN)
             height += len(items) * LINE_HEIGHT + 2 * COMPARTMENT_TOP_BOTTOM + COMPARTMENT_INTERVAL
     min_width, min_height = MIN_SIZE.get(view_type, DEFAULT_MIN_SIZE)
     if view_type == "UMLActorView":
-        min_width, min_height = max(width, 30), height + 55      # 사람 모양 아이콘(ACTOR_ICONMINHEIGHT)
+        min_width, min_height = max(width, 40), height + 55      # 사람 모양 아이콘(ACTOR_ICONMINHEIGHT)
     return max(width, min_width), max(height, min_height), shown
 
 
 # --------------------------------------------------------------------------- 관계 찾기
 
-def find_relations(document, models: list) -> list[tuple]:
+def find_relations(document, models: list, edge_views: dict | None = None) -> list[tuple]:
     """models 사이에 걸린 관계를 모델에서 찾는다. [(관계, 꼬리 모델, 머리 모델)]"""
+    edge_views = edge_views or EDGE_VIEWS
     inside = {m.guid: m for m in models}
     found = []
     for el in document.elements():
-        if el.type not in EDGE_VIEWS:
+        if el.type not in edge_views:
             continue
-        ends = relation_ends(el)
+        ends = relation_ends(el, edge_views)
         if ends and ends[0] in inside and ends[1] in inside:
             found.append((el, inside[ends[0]], inside[ends[1]]))
     return found
 
 
-def relation_ends(relation) -> tuple[str, str] | None:
+def relation_ends(relation, edge_views: dict | None = None) -> tuple[str, str] | None:
     """(꼬리 쪽 guid, 머리 쪽 guid). 양 끝이 다 있지 않으면 None."""
-    _, tail_ref, head_ref = EDGE_VIEWS[relation.type]
+    _, tail_ref, head_ref = (edge_views or EDGE_VIEWS)[relation.type]
     if relation.type == "UMLAssociation":
         connections = _kids(relation, "UMLAssociationEnd")
         if len(connections) != 2:
@@ -339,11 +354,15 @@ def _straighten(points: list[tuple[int, int]]) -> list[tuple[int, int]]:
     return out
 
 
-def lay_out(rows: list[list[int]], sizes: list[tuple[int, int]], edges: list[tuple[int, int, str]]):
+def lay_out(rows: list[list[int]], sizes: list[tuple[int, int]], edges: list[tuple[int, int, str]],
+            rooms: list[tuple[int, int]] | None = None):
     """상자의 자리와 선의 길을 함께 정한다. (상자마다의 왼쪽 위 좌표, 상자마다의 크기, 선마다의 점 목록)
 
     여러 줄을 건너뛰는 선은 사이 줄마다 상자 옆에 통로를 하나 얻어 그리로 지나간다. 통로 없이
     곧장 내려가면 사이 줄의 상자를 뚫고 지나간다(StarUML 로 그려서 확인).
+
+    rooms 는 선마다 (꼬리 쪽, 머리 쪽)에서 옆 선과 떨어져야 하는 폭이다. 끝 라벨(역할 이름, 다중성)이
+    있는 연관이 한 변에 나란히 붙으면 라벨끼리 포개지므로 그만큼 벌린다.
     """
     count = len(sizes)
     sizes = list(sizes)
@@ -354,14 +373,19 @@ def lay_out(rows: list[list[int]], sizes: list[tuple[int, int]], edges: list[tup
 
     # 한 변에 선이 많이 붙는 상자는 넓힌다. 좁은 상자에 선이 몰리면 한 덩어리로 보인다.
     attached = defaultdict(set)
+    needed = defaultdict(int)
     for number, (tail, head, kind) in enumerate(edges):
         if row_of[tail] == row_of[head]:
             continue
         down = row_of[head] > row_of[tail]
         attached[(tail, down)].add(number)
         attached[(head, not down)].add("shared" if kind == "UMLGeneralization" else number)
-    for (box, _), lines in attached.items():
-        sizes[box] = (max(sizes[box][0], (len(lines) + 1) * LINE_ROOM), sizes[box][1])
+        if rooms:
+            needed[(tail, down)] = max(needed[(tail, down)], rooms[number][0])
+            needed[(head, not down)] = max(needed[(head, not down)], rooms[number][1])
+    for side, lines in attached.items():
+        room = max(LINE_ROOM, needed[side]) if len(lines) > 1 else LINE_ROOM
+        sizes[side[0]] = (max(sizes[side[0]][0], (len(lines) + 1) * room), sizes[side[0]][1])
 
     positions, _ = place_boxes(rows, sizes)
     middle_x = {i: positions[i][0] + sizes[i][0] / 2 for i in range(count)}
@@ -507,17 +531,107 @@ def route_edges(edges: list[tuple[int, int, str]], positions, sizes, row_of):
 
 # --------------------------------------------------------------------------- 만들기
 
+def end_label_texts(end) -> dict[str, str]:
+    """연관 끝 하나에 붙는 라벨의 글자. 없으면 빈 문자열."""
+    role = VISIBILITY.get(end.attrs.get("Visibility", "vkPublic"), "+") + end.name if end.name else ""
+    return {"RoleName": role, "Multiplicity": end.attrs.get("Multiplicity", ""), "Property": end_property_text(end)}
+
+
+def end_room(end) -> int:
+    """이 끝의 라벨이 선 양쪽으로 차지하는 폭. 라벨은 선에서 5 떨어져 놓인다(end_label_place)."""
+    texts = end_label_texts(end)
+    if not any(texts.values()):
+        return 0
+    one_side = max(label_width(texts["RoleName"]), label_width(texts["Property"]))
+    return one_side + label_width(texts["Multiplicity"]) + 2 * 5 + 8
+
+
+def relation_signature(relation) -> tuple:
+    """같은 관계를 두 번 만든 것인지 가릴 때 쓰는 값. 이름, 스테레오타입, 끝의 역할 이름이 같으면 같다."""
+    ends = tuple(end.name for end in _kids(relation, "UMLAssociationEnd"))
+    return relation.name, relation.attrs.get("StereotypeName", ""), ends
+
+
+# 이 종류의 선은 스테레오타입 자리에 늘 이 글자를 쓴다(PUMLIncludeView.Update 등).
+FIXED_EDGE_STEREOTYPE = {"UMLIncludeView": "<<include>>", "UMLExtendView": "<<extend>>"}
+
+
+def add_box(document, diagram_view, model, view_type: str, position, size, shown: dict):
+    """모델 요소 하나를 가리키는 상자를 다이어그램에 놓는다. shown 은 칸마다의 표시 여부(box_size 의 셋째 값)."""
+    create = document.create
+    box = create(view_type, diagram_view, "OwnedViews", attrs={
+        "LineColor": LINE_COLOR, "FillColor": FILL_COLOR,
+        "Left": position[0], "Top": position[1], "Width": size[0], "Height": size[1],
+    }, refs={"Model": model})
+    compartment = create("UMLNameCompartmentView", box, "NameCompartment")
+    # 1 = 굵게, 3 = 굵게 + 기울임. 추상 클래스의 이름은 기울여 쓴다(PUMLClassifierView.Update).
+    abstract = str(model.attrs.get("IsAbstract", "")) == "True"
+    name_style = {} if view_type == "UMLPackageView" else {"FontStyle": 3 if abstract else 1}
+    create("LabelView", compartment, "NameLabel", {**name_style, "Text": model.name})
+    stereotype = stereotype_text(model, view_type)
+    if stereotype:
+        create("LabelView", compartment, "StereotypeLabel", {"Text": stereotype})
+    else:
+        create("LabelView", compartment, "StereotypeLabel", {"Visible": False})
+    create("LabelView", compartment, "PropertyLabel", {"Visible": False})
+    for slot, slot_type in _compartment_slots(document.meta, view_type):
+        create(slot_type, box, slot, {} if shown.get(slot) else {"Visible": False}, {"Model": model})
+    return box
+
+
+def add_line(document, diagram_view, relation, view_type: str, tail_box, head_box, points, rectilinear: bool = True,
+             stereotype_place: tuple | None = None):
+    """관계 하나를 가리키는 선을 다이어그램에 놓는다. 화살촉은 head_box 쪽에 그려진다.
+
+    stereotype_place 는 스테레오타입 라벨의 (Alpha, Distance). 없으면 StarUML 의 기본값이다.
+    """
+    create = document.create
+    style = {"LineStyle": "lsRectilinear"} if rectilinear else {}
+    line = create(view_type, diagram_view, "OwnedViews", attrs={
+        "LineColor": LINE_COLOR, "FillColor": FILL_COLOR, **style,
+        "Points": ";".join(f"{x},{y}" for x, y in points),
+    }, refs={"Model": relation, "Head": head_box, "Tail": tail_box})
+    stereotype = relation.attrs.get("StereotypeName", "")
+    stereotype = f"<<{stereotype}>>" if stereotype else FIXED_EDGE_STEREOTYPE.get(view_type, "")
+    for slot, alpha, distance, text in (
+            ("NameLabel", HALF_PI, 15, relation.name),
+            ("StereotypeLabel", HALF_PI, 30, stereotype),
+            ("PropertyLabel", "-" + HALF_PI, 15, "")):
+        shown = {"Text": text} if text else {"Visible": False}
+        if slot == "StereotypeLabel" and stereotype_place:
+            alpha, distance = stereotype_place
+        create("EdgeLabelView", line, slot, {**shown, "Alpha": alpha, "Distance": distance}, {"Model": relation})
+    if relation.type == "UMLAssociation":
+        ends = _kids(relation, "UMLAssociationEnd")
+        for slot, alpha, distance, position, which in END_LABELS:
+            end = ends[which]
+            text = next(t for key, t in end_label_texts(end).items() if key in slot)
+            shown = {"Text": text} if text else {"Visible": False}
+            if text:
+                near, far = (points[-1], points[-2]) if position == "epHead" else (points[0], points[1])
+                alpha, distance = end_label_place(text, alpha, near[0] == far[0],
+                                                  along=28 if "Property" in slot else 12)
+            create("EdgeLabelView", line, slot,
+                   {**shown, "Alpha": alpha, "Distance": distance, "EdgePosition": position}, {"Model": end})
+        for slot, which in (("HeadQualifierCompartment", 1), ("TailQualifierCompartment", 0)):
+            create("UMLQualifierCompartmentView", line, slot,
+                   {"Visible": False, "Left": -1000, "Top": -1000, "Width": 50, "Height": 8},
+                   {"Model": ends[which]})
+    return line
+
+
 def build_class_diagram(document, owner, name: str, elements: list | None = None,
                         rows: list[list] | None = None, relations="auto", members: bool = True,
-                        resolve=None):
+                        resolve=None, hide_empty: bool = False):
     """owner(패키지) 아래에 클래스 다이어그램 하나를 만든다. (다이어그램 요소, 알릴 말 목록)을 돌려준다.
 
     elements:  그릴 모델 요소(클래스, 인터페이스, 열거형, 액터, 패키지)의 목록. 자리는 자동으로 잡는다.
     rows:      자리를 직접 정할 때. 위에서 아래로 줄, 줄 안에서는 왼쪽에서 오른쪽이다.
-               [["Class::A"], ["Class::B", "Class::C"]]. elements 대신 쓴다.
+               [["Pkg::A"], ["Pkg::B", "Pkg::C"]]. elements 대신 쓴다.
     relations: "auto" 면 그린 요소들 사이의 관계(일반화, 실체화, 의존, 연관)를 모델에서 찾아 모두 그린다.
                목록을 주면 그것만 그린다. [] 이면 선을 그리지 않는다.
     members:   False 면 속성 칸과 연산 칸을 숨기고 이름만 그린다.
+    hide_empty: True 면 내용이 없는 칸을 숨긴다. 숨긴 칸은 나중에 속성을 추가해도 그림에 나오지 않는다.
     """
     resolve = resolve or document.find
     meta = document.meta
@@ -547,86 +661,42 @@ def build_class_diagram(document, owner, name: str, elements: list | None = None
             wanted.append((relation, models[index_of[ends[0]]], models[index_of[ends[1]]]))
     skipped = [r for r in wanted if r[1] is r[2]]        # 자기 자신과의 연관은 아직 그리지 않는다
     wanted = [r for r in wanted if r[1] is not r[2]]
+    # 같은 두 요소(이름이 아니라 요소 자체) 사이에 이름, 스테레오타입, 역할 이름까지 같은 관계가 여럿이면
+    # 같은 관계를 두 번 만든 것일 수 있다. 역할이 다른 연관 둘(출발지, 도착지)은 정상이라 세지 않는다.
     twice = defaultdict(int)
     for relation, tail, head in wanted:
-        twice[(relation.type, tail.name, head.name)] += 1
-    repeated = [f"{tail} → {head} ({kind} {n}개)" for (kind, tail, head), n in twice.items() if n > 1]
+        twice[(relation.type, tail.guid, head.guid, relation_signature(relation))] += 1
+    repeated = [f"{document.index[tail].name} → {document.index[head].name} ({kind} {n}개)"
+                for (kind, tail, head, _), n in twice.items() if n > 1]
     edges = [(index_of[tail.guid], index_of[head.guid], relation.type) for relation, tail, head in wanted]
+    rooms = []
+    for relation, _, _ in wanted:
+        ends = _kids(relation, "UMLAssociationEnd") if relation.type == "UMLAssociation" else []
+        rooms.append((end_room(ends[0]), end_room(ends[1])) if len(ends) == 2 else (0, 0))
 
-    measured = [box_size(document, m, NODE_VIEWS[m.type], members) for m in models]
+    measured = [box_size(document, m, NODE_VIEWS[m.type], members, hide_empty) for m in models]
     sizes = [(w, h) for w, h, _ in measured]
     if given_rows:
         layout = [[index_of[m.guid] for m in row] for row in given_rows if row]
     else:
         layout = assign_rows(len(models), edges)
-    positions, sizes, routes = lay_out(layout, sizes, edges)
+    positions, sizes, routes = lay_out(layout, sizes, edges, rooms)
 
     create = document.create
     diagram = create("UMLClassDiagram", owner, attrs={"Name": name})
     try:
         diagram_view = create("UMLClassDiagramView", diagram, "DiagramView")
-        boxes = []
-        for i, model in enumerate(models):
-            view_type = NODE_VIEWS[model.type]
-            box = create(view_type, diagram_view, "OwnedViews", attrs={
-                "LineColor": LINE_COLOR, "FillColor": FILL_COLOR,
-                "Left": positions[i][0], "Top": positions[i][1], "Width": sizes[i][0], "Height": sizes[i][1],
-            }, refs={"Model": model})
-            compartment = create("UMLNameCompartmentView", box, "NameCompartment")
-            # 1 = 굵게, 3 = 굵게 + 기울임. 추상 클래스의 이름은 기울여 쓴다(PUMLClassifierView.Update).
-            abstract = str(model.attrs.get("IsAbstract", "")) == "True"
-            name_style = {} if view_type == "UMLPackageView" else {"FontStyle": 3 if abstract else 1}
-            create("LabelView", compartment, "NameLabel", {**name_style, "Text": model.name})
-            stereotype = stereotype_text(model, view_type)
-            if stereotype:
-                create("LabelView", compartment, "StereotypeLabel", {"Text": stereotype})
-            else:
-                create("LabelView", compartment, "StereotypeLabel", {"Visible": False})
-            create("LabelView", compartment, "PropertyLabel", {"Visible": False})
-            for slot, slot_type in _compartment_slots(meta, view_type):
-                create(slot_type, box, slot, {} if measured[i][2][slot] else {"Visible": False}, {"Model": model})
-            boxes.append(box)
-
+        boxes = [add_box(document, diagram_view, model, NODE_VIEWS[model.type], positions[i], sizes[i], measured[i][2])
+                 for i, model in enumerate(models)]
         for (relation, tail, head), points in zip(wanted, routes):
-            view_type = EDGE_VIEWS[relation.type][0]
-            line = create(view_type, diagram_view, "OwnedViews", attrs={
-                "LineColor": LINE_COLOR, "FillColor": FILL_COLOR, "LineStyle": "lsRectilinear",
-                "Points": ";".join(f"{x},{y}" for x, y in points),
-            }, refs={"Model": relation, "Head": boxes[index_of[head.guid]], "Tail": boxes[index_of[tail.guid]]})
-            stereotype = relation.attrs.get("StereotypeName", "")
-            for slot, alpha, distance, text in (
-                    ("NameLabel", HALF_PI, 15, relation.name),
-                    ("StereotypeLabel", HALF_PI, 30, f"<<{stereotype}>>" if stereotype else ""),
-                    ("PropertyLabel", "-" + HALF_PI, 15, "")):
-                shown = {"Text": text} if text else {"Visible": False}
-                create("EdgeLabelView", line, slot, {**shown, "Alpha": alpha, "Distance": distance}, {"Model": relation})
-            if relation.type == "UMLAssociation":
-                ends = _kids(relation, "UMLAssociationEnd")
-                for slot, alpha, distance, position, which in END_LABELS:
-                    end = ends[which]
-                    text = ""
-                    if "RoleName" in slot and end.name:
-                        text = VISIBILITY.get(end.attrs.get("Visibility", "vkPublic"), "+") + end.name
-                    elif "Multiplicity" in slot:
-                        text = end.attrs.get("Multiplicity", "")
-                    elif "Property" in slot:
-                        text = end_property_text(end)
-                    shown = {"Text": text} if text else {"Visible": False}
-                    if text:
-                        near, far = (points[-1], points[-2]) if position == "epHead" else (points[0], points[1])
-                        alpha, distance = end_label_place(text, alpha, near[0] == far[0],
-                                                          along=28 if "Property" in slot else 12)
-                    create("EdgeLabelView", line, slot,
-                           {**shown, "Alpha": alpha, "Distance": distance, "EdgePosition": position}, {"Model": end})
-                for slot, which in (("HeadQualifierCompartment", 1), ("TailQualifierCompartment", 0)):
-                    create("UMLQualifierCompartmentView", line, slot,
-                           {"Visible": False, "Left": -1000, "Top": -1000, "Width": 50, "Height": 8},
-                           {"Model": ends[which]})
+            add_line(document, diagram_view, relation, EDGE_VIEWS[relation.type][0],
+                     boxes[index_of[tail.guid]], boxes[index_of[head.guid]], points)
     except Exception:
         document.delete(diagram)             # 반쯤 만든 다이어그램을 남기지 않는다
         raise
     notes = [f"자기 자신과 이어진 {r.type} '{r.name}' 은(는) 그리지 않았습니다." for r, _, _ in skipped]
     if repeated:
-        notes.append(f"같은 두 요소 사이에 같은 종류의 관계가 여러 개 있어 선이 나란히 그려집니다 ({len(repeated)}쌍): "
+        notes.append(f"같은 두 요소 사이에 이름과 역할까지 같은 관계가 여러 개 있습니다. 같은 관계를 두 번 만든 "
+                     f"것일 수 있습니다 ({len(repeated)}쌍): "
                      + ", ".join(repeated[:5]) + (" 등" if len(repeated) > 5 else ""))
     return diagram, notes

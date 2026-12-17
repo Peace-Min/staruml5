@@ -6189,7 +6189,7 @@
    "references": [
     {
      "name": "NameLabel",
-     "type": "NodeLabelView",
+     "type": "LabelView",
      "readOnly": true,
      "derived": false,
      "composite": true,

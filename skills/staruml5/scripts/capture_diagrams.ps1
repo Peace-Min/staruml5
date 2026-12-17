@@ -124,19 +124,46 @@ function Test-SegmentInBox([double]$x1, [double]$y1, [double]$x2, [double]$y2, $
     return $true
 }
 
-function Get-ShapeOverlaps($diagramView) {
-    # Class diagrams: two boxes must not overlap, a line must not run through a box it does not
-    # end at, and a label must not lie on a box. StarUML resizes the boxes and moves the line
-    # ends while drawing, so the numbers come from StarUML and not from the file.
-    $boxes = @(); $lines = @(); $labels = @(); $found = @()
+function Test-SharedRun($a, $b) {
+    # True when two arrows lie on top of each other for more than 25 pixels, which makes them
+    # look like one arrow.
+    for ($i = 0; $i + 1 -lt $a.path.Count; $i++) {
+        for ($j = 0; $j + 1 -lt $b.path.Count; $j++) {
+            foreach ($along in 0, 1) {
+                $across = 1 - $along
+                $p = $a.path[$i]; $q = $a.path[$i + 1]; $r = $b.path[$j]; $s = $b.path[$j + 1]
+                if ($p[$across] -ne $q[$across] -or $r[$across] -ne $s[$across]) { continue }
+                if ([Math]::Abs($p[$across] - $r[$across]) -gt 2) { continue }
+                $low = [Math]::Max([Math]::Min($p[$along], $q[$along]), [Math]::Min($r[$along], $s[$along]))
+                $high = [Math]::Min([Math]::Max($p[$along], $q[$along]), [Math]::Max($r[$along], $s[$along]))
+                if ($high - $low -gt 25) { return $true }
+            }
+        }
+    }
+    return $false
+}
+
+function Get-ShapeOverlaps($diagramView, [bool]$apart = $false, [bool]$labelsOffLines = $false) {
+    # Class, use case and activity diagrams: two boxes must not overlap, a line must not run
+    # through a box it does not end at, and a label must not lie on a box. StarUML resizes the
+    # boxes and moves the line ends while drawing, so the numbers come from StarUML and not from
+    # the file. A swimlane holds other boxes and is crossed by lines on purpose, so it is
+    # measured but left out of the tests.
+    $script:LastUnmeasured = 0
+    $boxes = @(); $holders = @(); $lines = @(); $labels = @(); $found = @()
     for ($k = 0; $k -lt $diagramView.GetOwnedViewCount(); $k++) {
-        $shape = $diagramView.GetOwnedViewAt($k)
-        if ($null -eq $shape) { continue }
+        # StarUML has no automation class for object, signal and flow final boxes of an activity
+        # diagram. They cannot be measured, so they are counted and reported instead. The system
+        # boundary of a use case diagram has none either, but nothing needs to be tested for it.
+        $shape = $null; try { $shape = $diagramView.GetOwnedViewAt($k) } catch { }
+        if ($null -eq $shape) { if ($apart) { $script:LastUnmeasured++ }; continue }
         $name = ''; try { $name = [string]$shape.Model.Name } catch { }
         $points = $null; try { $points = $shape.Points } catch { }
         if ($null -eq $points) {
-            $boxes += @{ text = $name; l = [int]$shape.Left; t = [int]$shape.Top
+            $kind = ''; try { $kind = [string]$shape.GetClassName() } catch { }
+            $box = @{ text = $name; kind = $kind; l = [int]$shape.Left; t = [int]$shape.Top
                 r = [int]$shape.Left + [int]$shape.Width; b = [int]$shape.Top + [int]$shape.Height }
+            if ($kind -eq 'UMLSwimlaneView') { $holders += $box } else { $boxes += $box }
             continue
         }
         $from = ''; $to = ''
@@ -153,7 +180,7 @@ function Get-ShapeOverlaps($diagramView) {
         }
     }
     # Kept for captures.json: the size StarUML gave each box after measuring its text.
-    $script:LastBoxes = @($boxes | ForEach-Object { [ordered]@{ name = $_.text; left = $_.l; top = $_.t; width = $_.r - $_.l; height = $_.b - $_.t } })
+    $script:LastBoxes = @(($boxes + $holders) | ForEach-Object { [ordered]@{ name = $_.text; kind = $_.kind; left = $_.l; top = $_.t; width = $_.r - $_.l; height = $_.b - $_.t } })
     for ($i = 0; $i -lt $boxes.Count; $i++) {
         for ($j = $i + 1; $j -lt $boxes.Count; $j++) {
             $a = $boxes[$i]; $b = $boxes[$j]
@@ -180,9 +207,25 @@ function Get-ShapeOverlaps($diagramView) {
             }
         }
     }
+    # Class diagrams join their inheritance lines on purpose, so this is for activity diagrams only.
+    for ($i = 0; $apart -and $i -lt $lines.Count; $i++) {
+        for ($j = $i + 1; $j -lt $lines.Count; $j++) {
+            if (Test-SharedRun $lines[$i] $lines[$j]) { $found += [ordered]@{ label = $lines[$i].text; on = 'line'; of = $lines[$j].text; text = "line '$($lines[$i].text)' lies on line '$($lines[$j].text)'" } }
+        }
+    }
     for ($i = 0; $i -lt $labels.Count; $i++) {
         foreach ($box in $boxes) {
             if (Test-BoxOverlap $labels[$i] $box) { $found += [ordered]@{ label = $labels[$i].text; on = 'label-box'; of = $box.text; text = "label '$($labels[$i].text)' lies on box '$($box.text)'" } }
+        }
+        # A label on somebody else's line reads as if it belonged to that line.
+        foreach ($line in $lines) {
+            if (-not $labelsOffLines) { break }
+            for ($j = 0; $j + 1 -lt $line.path.Count; $j++) {
+                if (Test-SegmentInBox $line.path[$j][0] $line.path[$j][1] $line.path[$j + 1][0] $line.path[$j + 1][1] $labels[$i]) {
+                    $found += [ordered]@{ label = $labels[$i].text; on = 'line'; of = $line.text; text = "label '$($labels[$i].text)' lies on line '$($line.text)'" }
+                    break
+                }
+            }
         }
         for ($j = $i + 1; $j -lt $labels.Count; $j++) {
             if (Test-BoxOverlap $labels[$i] $labels[$j]) { $found += [ordered]@{ label = $labels[$i].text; on = 'label'; of = $labels[$j].text; text = "label '$($labels[$i].text)' lies on label '$($labels[$j].text)'" } }
@@ -261,8 +304,14 @@ $results = New-Object System.Collections.ArrayList
 # StarUML is an ANSI program. Let it write to an ASCII path, then move the result with .NET.
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("staruml_capture_" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $scratch | Out-Null
+# Two runs at the same time would share one StarUML and mix up each other's projects, so a
+# second run waits for the first. Windows releases the lock if a run is killed.
+$lock = New-Object System.Threading.Mutex($false, 'Local\staruml_capture')
+$locked = $false
 
 try {
+    try { $locked = $lock.WaitOne(600000) } catch [System.Threading.AbandonedMutexException] { $locked = $true }
+    if (-not $locked) { throw 'another capture has been running for 10 minutes' }
     Stop-LeftoverCopy
     $before = Get-StarUmlPids
     $app = New-Object -ComObject $ProgId
@@ -335,7 +384,7 @@ try {
                     $bmp = Join-Path $scratch ("d{0:000}.bmp" -f $number)
                     $view.ExportDiagramAsBitmap($bmp)
                     if ($Check -and $entry.kind -eq 'UMLSequenceDiagram') { $entry.overlaps = @(Get-LabelOverlaps $view) }
-                    if ($Check -and $entry.kind -eq 'UMLClassDiagram') { $entry.overlaps = @(Get-ShapeOverlaps $view); $entry.boxes = @($script:LastBoxes) }
+                    if ($Check -and ($entry.kind -eq 'UMLClassDiagram' -or $entry.kind -eq 'UMLUseCaseDiagram' -or $entry.kind -eq 'UMLActivityDiagram')) { $entry.overlaps = @(Get-ShapeOverlaps $view ($entry.kind -eq 'UMLActivityDiagram') ($entry.kind -ne 'UMLClassDiagram')); $entry.boxes = @($script:LastBoxes); $entry.unmeasured = $script:LastUnmeasured }
                     if ($ownCopy) { $app.CloseDiagram($diagram) }
                     if (Test-Path -LiteralPath $bmp) {
                         $file = "{0:000}_{1}.png" -f $number, (Get-SafeFileName $entry.name)
@@ -353,6 +402,9 @@ try {
                 if (-not $hit) { continue }
                 if ($hit.Contains('text')) { Write-Output ("       OVERLAP  " + $hit.text) }
                 else { Write-Output ("       OVERLAP  label '{0}' lies on the {1} of '{2}'" -f $hit.label, $hit.on, $hit.of) }
+            }
+            if ($entry.Contains('unmeasured') -and $entry.unmeasured -gt 0) {
+                Write-Output ("       NOTE     {0} box(es) left out of the check: StarUML does not expose object, signal and flow final boxes" -f $entry.unmeasured)
             }
         }
 
@@ -398,5 +450,7 @@ finally {
     }
     if ($started.Count -gt 0) { Remove-Item -LiteralPath $Marker -Force -ErrorAction SilentlyContinue }
     Remove-Item -Recurse -Force $scratch -ErrorAction SilentlyContinue
+    if ($locked) { $lock.ReleaseMutex() }
+    $lock.Dispose()
 }
 exit $exitCode
