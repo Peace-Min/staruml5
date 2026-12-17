@@ -1,0 +1,78 @@
+{"edits": [
+  {"op": "create", "as": "librarian", "type": "UMLActor", "in": "Class", "name": "Librarian",
+   "attrs": {"Documentation": "대출 창구를 맡는 사서"}},
+
+  {"op": "create", "as": "item", "type": "UMLClass", "in": "Class", "name": "LibraryItem",
+   "attrs": {"IsAbstract": true, "Documentation": "빌려 줄 수 있는 자료의 공통 부모"}},
+  {"op": "create", "type": "UMLAttribute", "in": "@item", "name": "title",
+   "attrs": {"TypeExpression": "string", "Visibility": "vkProtected"}},
+  {"op": "create", "as": "isAvailable", "type": "UMLOperation", "in": "@item", "name": "isAvailable"},
+  {"op": "create", "type": "UMLParameter", "in": "@isAvailable",
+   "attrs": {"DirectionKind": "pdkReturn", "TypeExpression": "bool"}},
+
+  {"op": "create", "as": "book", "type": "UMLClass", "in": "Class", "name": "Book"},
+  {"op": "create", "type": "UMLAttribute", "in": "@book", "name": "isbn",
+   "attrs": {"TypeExpression": "string", "Visibility": "vkPrivate"}},
+  {"op": "create", "as": "dvd", "type": "UMLClass", "in": "Class", "name": "Dvd"},
+  {"op": "create", "type": "UMLAttribute", "in": "@dvd", "name": "runningMinutes",
+   "attrs": {"TypeExpression": "int", "Visibility": "vkPrivate"}},
+  {"op": "create", "type": "UMLGeneralization", "in": "Class", "refs": {"Child": "@book", "Parent": "@item"}},
+  {"op": "create", "type": "UMLGeneralization", "in": "Class", "refs": {"Child": "@dvd", "Parent": "@item"}},
+
+  {"op": "create", "as": "member", "type": "UMLClass", "in": "Class", "name": "Member",
+   "attrs": {"StereotypeName": "entity"}},
+  {"op": "create", "type": "UMLAttribute", "in": "@member", "name": "name",
+   "attrs": {"TypeExpression": "string", "Visibility": "vkPrivate"}},
+  {"op": "create", "type": "UMLAttribute", "in": "@member", "name": "loanCount",
+   "attrs": {"TypeExpression": "int", "Visibility": "vkPrivate", "InitialValue": "0"}},
+
+  {"op": "create", "as": "catalog", "type": "UMLClass", "in": "Class", "name": "Catalog"},
+  {"op": "create", "as": "find", "type": "UMLOperation", "in": "@catalog", "name": "find"},
+  {"op": "create", "type": "UMLParameter", "in": "@find", "name": "title", "attrs": {"TypeExpression": "string"}},
+  {"op": "create", "type": "UMLParameter", "in": "@find",
+   "attrs": {"DirectionKind": "pdkReturn", "TypeExpression": "LibraryItem"}},
+
+  {"op": "create", "as": "service", "type": "UMLClass", "in": "Class", "name": "LoanService",
+   "attrs": {"Documentation": "대출 규칙을 확인하고 대출을 기록한다"}},
+  {"op": "create", "type": "UMLAttribute", "in": "@service", "name": "maxLoans",
+   "attrs": {"TypeExpression": "int", "Visibility": "vkPrivate", "InitialValue": "5"}},
+  {"op": "create", "as": "lend", "type": "UMLOperation", "in": "@service", "name": "lend"},
+  {"op": "create", "type": "UMLParameter", "in": "@lend", "name": "member", "attrs": {"TypeExpression": "Member"}},
+  {"op": "create", "type": "UMLParameter", "in": "@lend", "name": "title", "attrs": {"TypeExpression": "string"}},
+  {"op": "create", "type": "UMLParameter", "in": "@lend",
+   "attrs": {"DirectionKind": "pdkReturn", "TypeExpression": "bool"}},
+
+  {"op": "create", "type": "UMLDependency", "in": "Class", "refs": {"Client": "@service", "Supplier": "@catalog"}},
+  {"op": "create", "as": "loans", "type": "UMLAssociation", "in": "Class"},
+  {"op": "create", "type": "UMLAssociationEnd", "in": "@loans", "refs": {"Participant": "@service"},
+   "attrs": {"Multiplicity": "1"}},
+  {"op": "create", "type": "UMLAssociationEnd", "in": "@loans", "name": "members",
+   "refs": {"Participant": "@member"}, "attrs": {"Multiplicity": "0..*"}},
+  {"op": "create", "as": "holds", "type": "UMLAssociation", "in": "Class"},
+  {"op": "create", "type": "UMLAssociationEnd", "in": "@holds", "refs": {"Participant": "@catalog"},
+   "attrs": {"Aggregation": "akComposite"}},
+  {"op": "create", "type": "UMLAssociationEnd", "in": "@holds", "name": "items",
+   "refs": {"Participant": "@item"}, "attrs": {"Multiplicity": "0..*"}},
+
+  {"op": "class_diagram", "in": "ClassDiagram", "name": "도서 대출 구조",
+   "elements": ["@service", "@catalog", "@member", "@item", "@book", "@dvd"]},
+
+  {"op": "sequence", "in": "SequenceDiagram", "name": "도서 대출",
+   "objects": [
+     {"as": "who", "class": "@librarian"},
+     {"as": "svc", "class": "@service"},
+     {"as": "cat", "class": "@catalog"}
+   ],
+   "messages": [
+     {"from": "who", "to": "svc", "name": "lend", "operation": "@lend", "arguments": "member, title"},
+     {"from": "svc", "to": "cat", "name": "find", "operation": "@find", "arguments": "title"},
+     {"from": "cat", "to": "svc", "name": "item", "kind": "return"},
+     {"from": "svc", "to": "svc", "name": "대출 한도 확인"},
+     {"from": "svc", "to": "who", "name": "대출 완료", "kind": "return"},
+     {"from": "svc", "to": "who", "name": "대출 거절", "kind": "return"}
+   ],
+   "fragments": [
+     {"kind": "alt", "from": 5, "to": 6,
+      "operands": [{"guard": "한도 이내", "to": 5}, {"guard": "한도 초과"}]}
+   ]}
+]}

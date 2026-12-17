@@ -1,0 +1,7 @@
+# rendered pictures and scratch output are never committed
+out/
+tmp/
+shots*/
+__pycache__/
+*.pyc
+*.log

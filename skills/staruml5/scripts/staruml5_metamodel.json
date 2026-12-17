@@ -1,0 +1,6992 @@
+{
+ "source": "StarUML 5.0 원본 소스 (staruml-src.zip, GPL) 의 MetaModel.Define... 호출",
+ "files": [
+  "Core.pas",
+  "ExtCore.pas",
+  "ViewCore.pas",
+  "UMLModels.pas",
+  "UMLViews.pas"
+ ],
+ "primitives": [
+  "Integer",
+  "Real",
+  "Boolean",
+  "String"
+ ],
+ "dataTypes": [
+  "Points"
+ ],
+ "enumerations": {
+  "LineStyleKind": [
+   "lsRectilinear",
+   "lsOblique"
+  ],
+  "EdgePositionKind": [
+   "epHead",
+   "epMiddle",
+   "epTail"
+  ],
+  "UMLAggregationKind": [
+   "akNone",
+   "akAggregate",
+   "akComposite"
+  ],
+  "UMLCallConcurrencyKind": [
+   "cckSequential",
+   "cckGuarded",
+   "cckConcurrent"
+  ],
+  "UMLChangeableKind": [
+   "ckChangeable",
+   "ckFrozen",
+   "ckAddOnly"
+  ],
+  "UMLOrderingKind": [
+   "okUnordered",
+   "okOrdered"
+  ],
+  "UMLParameterDirectionKind": [
+   "pdkIn",
+   "pdkInout",
+   "pdkOut",
+   "pdkReturn"
+  ],
+  "UMLScopeKind": [
+   "skInstance",
+   "skClassifier"
+  ],
+  "UMLVisibilityKind": [
+   "vkPublic",
+   "vkProtected",
+   "vkPrivate",
+   "vkPackage"
+  ],
+  "UMLPseudostateKind": [
+   "pkChoice",
+   "pkDeepHistory",
+   "pkSynchronization",
+   "pkInitial",
+   "pkJunction",
+   "pkShallowHistory",
+   "pkDecision"
+  ],
+  "UMLInteractionOperatorKind": [
+   "iokSeq",
+   "iokAlt",
+   "iokOpt",
+   "iokBreak",
+   "iokPar",
+   "iokStrict",
+   "iokLoop",
+   "iokRegion",
+   "iokNeg",
+   "iokAssert",
+   "iokIgnore",
+   "iokConsider"
+  ],
+  "UMLMessageSignatureKind": [
+   "mskNone",
+   "mskTypeOnly",
+   "mskNameOnly",
+   "mskNameAndType"
+  ],
+  "UMLStereotypeDisplayKind": [
+   "sdkLabel",
+   "sdkIcon",
+   "sdkNone",
+   "sdkDecoration"
+  ],
+  "UMLSwimlaneDirectionKind": [
+   "slkVertical",
+   "slkHorizontal"
+  ],
+  "LineKind": [
+   "lkSolid",
+   "lkDash",
+   "lkDot",
+   "lkDashDot",
+   "lkDashDotDot",
+   "lkInsideFrame"
+  ],
+  "ArrowheadStyleKind": [
+   "askNone",
+   "askTriangle",
+   "askOpen",
+   "askStealth",
+   "askDiamond",
+   "askOval"
+  ],
+  "ImageKind": [
+   "ikNull",
+   "ikBitmap",
+   "ikMetafile"
+  ]
+ },
+ "classes": {
+  "Element": {
+   "abstract": true,
+   "super": null,
+   "definedIn": "Core.pas",
+   "attributes": [
+    {
+     "name": "Tag",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "Model": {
+   "abstract": true,
+   "super": "Element",
+   "definedIn": "Core.pas",
+   "attributes": [
+    {
+     "name": "Name",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Documentation",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Attachments",
+     "type": "String",
+     "readOnly": true,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Pathname",
+     "type": "String",
+     "readOnly": true,
+     "derived": true,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": [
+    {
+     "name": "Views",
+     "type": "View",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Model",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "OwnedDiagrams",
+     "type": "Diagram",
+     "readOnly": false,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "DiagramOwner",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "View": {
+   "abstract": true,
+   "super": "Element",
+   "definedIn": "Core.pas",
+   "attributes": [
+    {
+     "name": "LineColor",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": "clBlack"
+    },
+    {
+     "name": "FillColor",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": "clWhite"
+    },
+    {
+     "name": "FontFace",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": "Tahoma"
+    },
+    {
+     "name": "FontSize",
+     "type": "Integer",
+     "readOnly": false,
+     "derived": false,
+     "default": "8"
+    },
+    {
+     "name": "FontColor",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": "clBlack"
+    },
+    {
+     "name": "FontStyle",
+     "type": "Integer",
+     "readOnly": true,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Visible",
+     "type": "Boolean",
+     "readOnly": true,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "Enabled",
+     "type": "Boolean",
+     "readOnly": true,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "Selected",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": true,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Model",
+     "type": "Model",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Views",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "OwnerDiagramView",
+     "type": "DiagramView",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnedViews",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "ContainerView",
+     "type": "View",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ContainedViews",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "ContainedViews",
+     "type": "View",
+     "readOnly": false,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "ContainerView",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "Diagram": {
+   "abstract": true,
+   "super": "Model",
+   "definedIn": "Core.pas",
+   "attributes": [
+    {
+     "name": "DefaultDiagram",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "DiagramType",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "DiagramOwner",
+     "type": "Model",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnedDiagrams",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "DiagramView",
+     "type": "DiagramView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Diagram",
+     "otherSideKind": "maeReference"
+    }
+   ],
+   "collections": []
+  },
+  "DiagramView": {
+   "abstract": true,
+   "super": "View",
+   "definedIn": "Core.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Diagram",
+     "type": "Diagram",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "DiagramView",
+     "otherSideKind": "maeReference"
+    }
+   ],
+   "collections": [
+    {
+     "name": "SelectedViews",
+     "type": "View",
+     "readOnly": true,
+     "derived": true,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "OwnedViews",
+     "type": "View",
+     "readOnly": false,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "OwnerDiagramView",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "ExtensibleModel": {
+   "abstract": true,
+   "super": "Model",
+   "definedIn": "ExtCore.pas",
+   "attributes": [
+    {
+     "name": "StereotypeProfile",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "StereotypeName",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": [
+    {
+     "name": "Constraints",
+     "type": "Constraint",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "ConstrainedModel",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "TaggedValues",
+     "type": "TaggedValue",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "TaggedModel",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ReferencingTags",
+     "type": "TaggedValue",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ReferenceValues",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "Constraint": {
+   "abstract": false,
+   "super": "Element",
+   "definedIn": "ExtCore.pas",
+   "attributes": [
+    {
+     "name": "Name",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Body",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "ConstrainedModel",
+     "type": "ExtensibleModel",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Constraints",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "TaggedValue": {
+   "abstract": false,
+   "super": "Element",
+   "definedIn": "ExtCore.pas",
+   "attributes": [
+    {
+     "name": "ProfileName",
+     "type": "String",
+     "readOnly": true,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "TagDefinitionSetName",
+     "type": "String",
+     "readOnly": true,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Name",
+     "type": "String",
+     "readOnly": true,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "DataValue",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "TaggedModel",
+     "type": "ExtensibleModel",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "TaggedValues",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "ReferenceValues",
+     "type": "ExtensibleModel",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ReferencingTags",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "ExtensibleView": {
+   "abstract": true,
+   "super": "View",
+   "definedIn": "ViewCore.pas",
+   "attributes": [
+    {
+     "name": "ShowExtendedNotation",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "NodeView": {
+   "abstract": true,
+   "super": "ExtensibleView",
+   "definedIn": "ViewCore.pas",
+   "attributes": [
+    {
+     "name": "Left",
+     "type": "Integer",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Top",
+     "type": "Integer",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Width",
+     "type": "Integer",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Height",
+     "type": "Integer",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "MinWidth",
+     "type": "Integer",
+     "readOnly": true,
+     "derived": true,
+     "default": ""
+    },
+    {
+     "name": "MinHeight",
+     "type": "Integer",
+     "readOnly": true,
+     "derived": true,
+     "default": ""
+    },
+    {
+     "name": "AutoResize",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "EdgeView": {
+   "abstract": true,
+   "super": "ExtensibleView",
+   "definedIn": "ViewCore.pas",
+   "attributes": [
+    {
+     "name": "LineStyle",
+     "type": "LineStyleKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "lsOblique"
+    },
+    {
+     "name": "Points",
+     "type": "Points",
+     "readOnly": true,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Head",
+     "type": "View",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "Tail",
+     "type": "View",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "LabelView": {
+   "abstract": false,
+   "super": "NodeView",
+   "definedIn": "ViewCore.pas",
+   "attributes": [
+    {
+     "name": "Text",
+     "type": "String",
+     "readOnly": true,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "ParasiticView": {
+   "abstract": true,
+   "super": "NodeView",
+   "definedIn": "ViewCore.pas",
+   "attributes": [
+    {
+     "name": "Alpha",
+     "type": "Real",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Distance",
+     "type": "Real",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "NodeParasiticView": {
+   "abstract": true,
+   "super": "ParasiticView",
+   "definedIn": "ViewCore.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "HostNode",
+     "type": "PNodeView",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "EdgeParasiticView": {
+   "abstract": true,
+   "super": "ParasiticView",
+   "definedIn": "ViewCore.pas",
+   "attributes": [
+    {
+     "name": "EdgePosition",
+     "type": "EdgePositionKind",
+     "readOnly": true,
+     "derived": false,
+     "default": "epMiddle"
+    }
+   ],
+   "references": [
+    {
+     "name": "HostEdge",
+     "type": "PEdgeView",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "NodeLabelView": {
+   "abstract": false,
+   "super": "NodeParasiticView",
+   "definedIn": "ViewCore.pas",
+   "attributes": [
+    {
+     "name": "Text",
+     "type": "String",
+     "readOnly": true,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "EdgeLabelView": {
+   "abstract": false,
+   "super": "EdgeParasiticView",
+   "definedIn": "ViewCore.pas",
+   "attributes": [
+    {
+     "name": "Text",
+     "type": "String",
+     "readOnly": true,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "NodeNodeView": {
+   "abstract": true,
+   "super": "NodeParasiticView",
+   "definedIn": "ViewCore.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "EdgeNodeView": {
+   "abstract": true,
+   "super": "EdgeParasiticView",
+   "definedIn": "ViewCore.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLElement": {
+   "abstract": true,
+   "super": "ExtensibleModel",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLModelElement": {
+   "abstract": true,
+   "super": "UMLElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Visibility",
+     "type": "UMLVisibilityKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "vkPublic"
+    },
+    {
+     "name": "IsSpecification",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Namespace",
+     "type": "UMLNamespace",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnedElements",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Container",
+     "type": "UMLComponent",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Residents",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "ParameterOwner",
+     "type": "UMLTemplateParameter",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Parameter",
+     "otherSideKind": "maeReference"
+    }
+   ],
+   "collections": [
+    {
+     "name": "ElementImports",
+     "type": "UMLElementImport",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ImportedElement",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ClientDependencies",
+     "type": "UMLDependency",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Client",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "SupplierDependencies",
+     "type": "UMLDependency",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Supplier",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "DefaultParameters",
+     "type": "UMLTemplateParameter",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "DefaultElement",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Comments",
+     "type": "UMLComment",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "AnnotatedElements",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "TemplateParameters",
+     "type": "UMLTemplateParameter",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Template",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "TemplateArguments",
+     "type": "UMLTemplateArgument",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ModelElement",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Behaviors",
+     "type": "UMLStateMachine",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Context",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ContentRoles",
+     "type": "UMLClassifierRole",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "AvailableContents",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Frames",
+     "type": "UMLFrame",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "RepresentedElement",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "OwnerPartitions",
+     "type": "UMLPartition",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Contents",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLLinkEnd": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Instance",
+     "type": "UMLInstance",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "LinkEnds",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Link",
+     "type": "UMLLink",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Connections",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "AssociationEnd",
+     "type": "UMLAssociationEnd",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "LinkEnds",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "QualifiedValues",
+     "type": "UMLAttributeLink",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "LinkEnd",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLLinkObject": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "LinkSide",
+     "type": "UMLLink",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "LinkObject",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ObjectSide",
+     "type": "UMLObject",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "LinkObject",
+     "otherSideKind": "maeReference"
+    }
+   ],
+   "collections": []
+  },
+  "UMLPartition": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "ActivityGraph",
+     "type": "UMLActivityGraph",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Partitions",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Contents",
+     "type": "UMLModelElement",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnerPartitions",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLInteractionFragment": {
+   "abstract": true,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "EnclosingOperand",
+     "type": "UMLInteractionOperand",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Fragments",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "EnclosingInteraction",
+     "type": "UMLInteraction",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Fragments",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "EnclosingInteractionInstanceSet",
+     "type": "UMLInteractionInstanceSet",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Fragments",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLInteractionOperand": {
+   "abstract": false,
+   "super": "UMLInteractionFragment",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Guard",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "CombinedFragment",
+     "type": "UMLCombinedFragment",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Operands",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Fragments",
+     "type": "UMLInteractionFragment",
+     "readOnly": false,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "EnclosingOperand",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLCombinedFragment": {
+   "abstract": false,
+   "super": "UMLInteractionFragment",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "InteractionOperator",
+     "type": "UMLInteractionOperatorKind",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": [
+    {
+     "name": "Operands",
+     "type": "UMLInteractionOperand",
+     "readOnly": false,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "CombinedFragment",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLInteractionInstanceSet": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Context",
+     "type": "UMLCollaborationInstanceSet",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "InteractionInstanceSets",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Interaction",
+     "type": "UMLInteraction",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "InteractionInstanceSets",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "ParticipatingStimuli",
+     "type": "UMLStimulus",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "InteractionInstanceSet",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Fragments",
+     "type": "UMLInteractionFragment",
+     "readOnly": false,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "EnclosingInteractionInstanceSet",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "OwnedFrames",
+     "type": "UMLFrame",
+     "readOnly": false,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "InteractionInstanceSet",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLInstance": {
+   "abstract": true,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "IsMultiInstance",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Classifier",
+     "type": "UMLClassifier",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Instances",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "ComponentInstance",
+     "type": "UMLComponentInstance",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Residents",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Owner",
+     "type": "UMLInstance",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnedInstances",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "CollaborationInstanceSet",
+     "type": "UMLCollaborationInstanceSet",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ParticipatingInstances",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "AttributeLinks",
+     "type": "UMLAttributeLink",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Value_",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "LinkEnds",
+     "type": "UMLLinkEnd",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Instance",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Slots",
+     "type": "UMLAttributeLink",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Instance",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "SendingStimuli",
+     "type": "UMLStimulus",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Sender",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ReceivingStimuli",
+     "type": "UMLStimulus",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Receiver",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "OwnedInstances",
+     "type": "UMLInstance",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Owner",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "OwnedLinks",
+     "type": "UMLLink",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Owner",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "PlayedRoles",
+     "type": "UMLClassifierRole",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ConformingInstances",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLDataValue": {
+   "abstract": false,
+   "super": "UMLInstance",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLNodeInstance": {
+   "abstract": false,
+   "super": "UMLInstance",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": [
+    {
+     "name": "Residents",
+     "type": "UMLComponentInstance",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "NodeInstance",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLObject": {
+   "abstract": false,
+   "super": "UMLInstance",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "LinkObject",
+     "type": "UMLLinkObject",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ObjectSide",
+     "otherSideKind": "maeReference"
+    }
+   ],
+   "collections": []
+  },
+  "UMLSubsystemInstance": {
+   "abstract": false,
+   "super": "UMLInstance",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLUseCaseInstance": {
+   "abstract": false,
+   "super": "UMLInstance",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLComponentInstance": {
+   "abstract": false,
+   "super": "UMLInstance",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "NodeInstance",
+     "type": "UMLNodeInstance",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Residents",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Residents",
+     "type": "UMLInstance",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ComponentInstance",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLArgument": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Value",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Action",
+     "type": "UMLAction",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ActualArguments",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLConnectorEnd": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Multiplicity",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "IsOrdered",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "False"
+    },
+    {
+     "name": "IsUnique",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    }
+   ],
+   "references": [
+    {
+     "name": "Connector",
+     "type": "UMLConnector",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Ends",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Role",
+     "type": "UMLFeature",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ConnectorEnds",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLStateVertex": {
+   "abstract": true,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "ContainerState",
+     "type": "UMLCompositeState",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Subvertices",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Outgoings",
+     "type": "UMLTransition",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Source",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Incomings",
+     "type": "UMLTransition",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Target",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLSynchState": {
+   "abstract": false,
+   "super": "UMLStateVertex",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Bound",
+     "type": "Integer",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLPseudostate": {
+   "abstract": false,
+   "super": "UMLStateVertex",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "PseudostateKind",
+     "type": "UMLPseudostateKind",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLStubState": {
+   "abstract": false,
+   "super": "UMLStateVertex",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "ReferenceState",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLState": {
+   "abstract": true,
+   "super": "UMLStateVertex",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "StateMachine",
+     "type": "UMLStateMachine",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Top",
+     "otherSideKind": "maeReference"
+    }
+   ],
+   "collections": [
+    {
+     "name": "EntryActions",
+     "type": "UMLAction",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "EntryState",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ExitActions",
+     "type": "UMLAction",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "ExitState",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "DeferrableEvents",
+     "type": "UMLEvent",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "States",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "InternalTransitions",
+     "type": "UMLTransition",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "State",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "DoActivities",
+     "type": "UMLAction",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "DoActivityState",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ClassifierStates",
+     "type": "UMLClassifierInState",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "InStates",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLSimpleState": {
+   "abstract": false,
+   "super": "UMLState",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLObjectFlowState": {
+   "abstract": false,
+   "super": "UMLSimpleState",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "IsSynch",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Type_",
+     "type": "UMLClassifier",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ObjectFlowStates",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Parameters",
+     "type": "UMLParameter",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "States",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLActionState": {
+   "abstract": false,
+   "super": "UMLSimpleState",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "IsDynamic",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "DynamicArguments",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "DynamicMultiplicity",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLSignalAcceptState": {
+   "abstract": false,
+   "super": "UMLActionState",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCallState": {
+   "abstract": false,
+   "super": "UMLActionState",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSignalSendState": {
+   "abstract": false,
+   "super": "UMLActionState",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCompositeState": {
+   "abstract": false,
+   "super": "UMLState",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "IsConcurrent",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": [
+    {
+     "name": "Subvertices",
+     "type": "UMLStateVertex",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "ContainerState",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLSubmachineState": {
+   "abstract": false,
+   "super": "UMLCompositeState",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Submachine",
+     "type": "UMLStateMachine",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "SubmachineStates",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLSubactivityState": {
+   "abstract": false,
+   "super": "UMLSubmachineState",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "IsDynamic",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "DynamicArguments",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "DynamicMultiplicity",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLFinalState": {
+   "abstract": false,
+   "super": "UMLState",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLFlowFinalState": {
+   "abstract": false,
+   "super": "UMLFinalState",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLInteraction": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Context",
+     "type": "UMLCollaboration",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Interactions",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Messages",
+     "type": "UMLMessage",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Interaction",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "InteractionInstanceSets",
+     "type": "UMLInteractionInstanceSet",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Interaction",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Fragments",
+     "type": "UMLInteractionFragment",
+     "readOnly": false,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "EnclosingInteraction",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "OwnedFrames",
+     "type": "UMLFrame",
+     "readOnly": false,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Interaction",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLMessage": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Arguments",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Return",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Iteration",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Branch",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Interaction",
+     "type": "UMLInteraction",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Messages",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Activator",
+     "type": "UMLMessage",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Activatees",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Sender",
+     "type": "UMLClassifierRole",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "SenderClientMessages",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Receiver",
+     "type": "UMLClassifierRole",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ReceiverClientMessages",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Successor",
+     "type": "UMLMessage",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Predecessor",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Predecessor",
+     "type": "UMLMessage",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Successor",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "CommunicationConnection",
+     "type": "UMLAssociationRole",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Messages",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Action",
+     "type": "UMLAction",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Message",
+     "otherSideKind": "maeReference"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Activatees",
+     "type": "UMLMessage",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Activator",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ConformingStimuli",
+     "type": "UMLStimulus",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "PlayedRoles",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLAssociationClass": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "ClassSide",
+     "type": "UMLClass",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "AssociationClass",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "AssociationSide",
+     "type": "UMLAssociation",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "AssociationClass",
+     "otherSideKind": "maeReference"
+    }
+   ],
+   "collections": []
+  },
+  "UMLStateMachine": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Context",
+     "type": "UMLModelElement",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Behaviors",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Top",
+     "type": "UMLState",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "StateMachine",
+     "otherSideKind": "maeReference"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Transitions",
+     "type": "UMLTransition",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "StateMachine",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "SubmachineStates",
+     "type": "UMLSubmachineState",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Submachine",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLActivityGraph": {
+   "abstract": false,
+   "super": "UMLStateMachine",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": [
+    {
+     "name": "Partitions",
+     "type": "UMLPartition",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "ActivityGraph",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLFeature": {
+   "abstract": true,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "OwnerScope",
+     "type": "UMLScopeKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "skInstance"
+    }
+   ],
+   "references": [],
+   "collections": [
+    {
+     "name": "ConnectorEnds",
+     "type": "UMLConnectorEnd",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Role",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ClassifierRoles",
+     "type": "UMLClassifierRole",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "AvailableFeatures",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLBehavioralFeature": {
+   "abstract": true,
+   "super": "UMLFeature",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "IsQuery",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": [
+    {
+     "name": "Parameters",
+     "type": "UMLParameter",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "BehavioralFeature",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "RaisedSignals",
+     "type": "UMLSignal",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Contexts",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLMethod": {
+   "abstract": false,
+   "super": "UMLBehavioralFeature",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Body",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Specification",
+     "type": "UMLOperation",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Methods",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLOperation": {
+   "abstract": false,
+   "super": "UMLBehavioralFeature",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Concurrency",
+     "type": "UMLCallConcurrencyKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "cckSequential"
+    },
+    {
+     "name": "IsRoot",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "IsLeaf",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "IsAbstract",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Specification",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Owner",
+     "type": "UMLClassifier",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Operations",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Methods",
+     "type": "UMLMethod",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Specification",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "CallActions",
+     "type": "UMLCallAction",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Operation",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Occurrences",
+     "type": "UMLCallEvent",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Operation",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "OwnedCollaborations",
+     "type": "UMLCollaboration",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "RepresentedOperation",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "OwnedCollaborationInstanceSets",
+     "type": "UMLCollaborationInstanceSet",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "RepresentedOperation",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLReception": {
+   "abstract": false,
+   "super": "UMLBehavioralFeature",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Specification",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "IsRoot",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "IsLeaf",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "IsAbstract",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Signal",
+     "type": "UMLSignal",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Receptions",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLConnector": {
+   "abstract": false,
+   "super": "UMLFeature",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Owner",
+     "type": "UMLClassifier",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnedConnectors",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Ends",
+     "type": "UMLConnectorEnd",
+     "readOnly": false,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Connector",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLStructuralFeature": {
+   "abstract": true,
+   "super": "UMLFeature",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Multiplicity",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Changeability",
+     "type": "UMLChangeableKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "ckChangeable"
+    },
+    {
+     "name": "TargetScope",
+     "type": "UMLScopeKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "skInstance"
+    },
+    {
+     "name": "Ordering",
+     "type": "UMLOrderingKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "okUnordered"
+    },
+    {
+     "name": "TypeExpression",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Type_",
+     "type": "UMLClassifier",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "TypedFeatures",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLAttribute": {
+   "abstract": false,
+   "super": "UMLStructuralFeature",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "InitialValue",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "AssociationEnd",
+     "type": "UMLAssociationEnd",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Qualifiers",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Owner",
+     "type": "UMLClassifier",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Attributes",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "AttributeLinks",
+     "type": "UMLAttributeLink",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Attribute",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "AssociationEndRoles",
+     "type": "UMLAssociationEndRole",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "AvailableQualifiers",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLPort": {
+   "abstract": false,
+   "super": "UMLStructuralFeature",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "IsBehavior",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "False"
+    },
+    {
+     "name": "IsService",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    }
+   ],
+   "references": [
+    {
+     "name": "Owner",
+     "type": "UMLClassifier",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnedPorts",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLGeneralizableElement": {
+   "abstract": true,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "IsRoot",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "IsLeaf",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "IsAbstract",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": [
+    {
+     "name": "Generalizations",
+     "type": "UMLGeneralization",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Child",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Specializations",
+     "type": "UMLGeneralization",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Parent",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLNamespace": {
+   "abstract": true,
+   "super": "UMLGeneralizableElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": [
+    {
+     "name": "OwnedElements",
+     "type": "UMLModelElement",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Namespace",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLCollaboration": {
+   "abstract": false,
+   "super": "UMLNamespace",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "RepresentedOperation",
+     "type": "UMLOperation",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnedCollaborations",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "RepresentedClassifier",
+     "type": "UMLClassifier",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnedCollaborations",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Interactions",
+     "type": "UMLInteraction",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Context",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "CollaborationInstanceSets",
+     "type": "UMLCollaborationInstanceSet",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Collaboration",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "UserCollaborations",
+     "type": "UMLCollaboration",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "UsedCollaborations",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "UsedCollaborations",
+     "type": "UMLCollaboration",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "UserCollaborations",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLClassifier": {
+   "abstract": true,
+   "super": "UMLNamespace",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": [
+    {
+     "name": "Operations",
+     "type": "UMLOperation",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Owner",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "TypedFeatures",
+     "type": "UMLStructuralFeature",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Type_",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "TypedParameters",
+     "type": "UMLParameter",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Type_",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Associations",
+     "type": "UMLAssociationEnd",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Participant",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "PowertypeGeneralizations",
+     "type": "UMLGeneralization",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Powertype",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Attributes",
+     "type": "UMLAttribute",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Owner",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "OwnedPorts",
+     "type": "UMLPort",
+     "readOnly": false,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Owner",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "OwnedConnectors",
+     "type": "UMLConnector",
+     "readOnly": false,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Owner",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Instances",
+     "type": "UMLInstance",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Classifier",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "CreateActions",
+     "type": "UMLCreateAction",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Instantiation",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ClassifierRoles",
+     "type": "UMLClassifierRole",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Base",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "OwnedCollaborations",
+     "type": "UMLCollaboration",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "RepresentedClassifier",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "OwnedCollaborationInstanceSets",
+     "type": "UMLCollaborationInstanceSet",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "RepresentedClassifier",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ClassifierInStates",
+     "type": "UMLClassifierInState",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Type_",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ObjectFlowStates",
+     "type": "UMLObjectFlowState",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Type_",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLUseCase": {
+   "abstract": false,
+   "super": "UMLClassifier",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": [
+    {
+     "name": "Extenders",
+     "type": "UMLExtend",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Base",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Extends",
+     "type": "UMLExtend",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Extension",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Includers",
+     "type": "UMLInclude",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Addition",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Includes",
+     "type": "UMLInclude",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Base",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ExtensionPoints",
+     "type": "UMLExtensionPoint",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "UseCase",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLActor": {
+   "abstract": false,
+   "super": "UMLClassifier",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLClassifierInState": {
+   "abstract": false,
+   "super": "UMLClassifier",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Type_",
+     "type": "UMLClassifier",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ClassifierInStates",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "InStates",
+     "type": "UMLState",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ClassifierStates",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLInterface": {
+   "abstract": false,
+   "super": "UMLClassifier",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLPackage": {
+   "abstract": false,
+   "super": "UMLClassifier",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": [
+    {
+     "name": "ElementImportItems",
+     "type": "UMLElementImport",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Package",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLSubsystem": {
+   "abstract": false,
+   "super": "UMLPackage",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "IsInstantiable",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLProject": {
+   "abstract": false,
+   "super": "UMLPackage",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Title",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Author",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Company",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Copyright",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLModel": {
+   "abstract": false,
+   "super": "UMLPackage",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLDataType": {
+   "abstract": false,
+   "super": "UMLClassifier",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLProgrammingLanguageDataType": {
+   "abstract": false,
+   "super": "UMLDataType",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Expression",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLPrimitive": {
+   "abstract": false,
+   "super": "UMLDataType",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLEnumeration": {
+   "abstract": false,
+   "super": "UMLDataType",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": [
+    {
+     "name": "Literals",
+     "type": "UMLEnumerationLiteral",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Enumeration",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLClass": {
+   "abstract": false,
+   "super": "UMLClassifier",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "IsActive",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "AssociationClass",
+     "type": "UMLAssociationClass",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ClassSide",
+     "otherSideKind": "maeReference"
+    }
+   ],
+   "collections": []
+  },
+  "UMLNode": {
+   "abstract": false,
+   "super": "UMLClassifier",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": [
+    {
+     "name": "DeployedComponents",
+     "type": "UMLComponent",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makAggregate",
+     "otherSide": "DeploymentLocations",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "DeployedArtifacts",
+     "type": "UMLArtifact",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makAggregate",
+     "otherSide": "DeploymentLocations",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLArtifact": {
+   "abstract": false,
+   "super": "UMLClassifier",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": [
+    {
+     "name": "ImplementationLocations",
+     "type": "UMLComponent",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Implementations",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "DeploymentLocations",
+     "type": "UMLNode",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "DeployedArtifacts",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLComponent": {
+   "abstract": false,
+   "super": "UMLClassifier",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": [
+    {
+     "name": "DeploymentLocations",
+     "type": "UMLNode",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "DeployedComponents",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Residents",
+     "type": "UMLModelElement",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makAggregate",
+     "otherSide": "Container",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Implementations",
+     "type": "UMLArtifact",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makAggregate",
+     "otherSide": "ImplementationLocations",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLSignal": {
+   "abstract": false,
+   "super": "UMLClassifier",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": [
+    {
+     "name": "Receptions",
+     "type": "UMLReception",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Signal",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Contexts",
+     "type": "UMLBehavioralFeature",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "RaisedSignals",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "SendActions",
+     "type": "UMLSendAction",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Signal",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Occurrences",
+     "type": "UMLSignalEvent",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Signal",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLException": {
+   "abstract": false,
+   "super": "UMLSignal",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLClassifierRole": {
+   "abstract": false,
+   "super": "UMLClassifier",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Multiplicity",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Base",
+     "type": "UMLClassifier",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ClassifierRoles",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "AvailableFeatures",
+     "type": "UMLFeature",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makAggregate",
+     "otherSide": "ClassifierRoles",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "SenderClientMessages",
+     "type": "UMLMessage",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Sender",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ReceiverClientMessages",
+     "type": "UMLMessage",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Receiver",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "AvailableContents",
+     "type": "UMLModelElement",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makAggregate",
+     "otherSide": "ContentRoles",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "ConformingInstances",
+     "type": "UMLInstance",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "PlayedRoles",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLEvent": {
+   "abstract": true,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Transition",
+     "type": "UMLTransition",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Triggers",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Parameters",
+     "type": "UMLParameter",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Event",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "States",
+     "type": "UMLState",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "DeferrableEvents",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLChangeEvent": {
+   "abstract": false,
+   "super": "UMLEvent",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "ChangeExpression",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLSignalEvent": {
+   "abstract": false,
+   "super": "UMLEvent",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Signal",
+     "type": "UMLSignal",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Occurrences",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLTimeEvent": {
+   "abstract": false,
+   "super": "UMLEvent",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "When",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLCallEvent": {
+   "abstract": false,
+   "super": "UMLEvent",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Operation",
+     "type": "UMLOperation",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Occurrences",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLEnumerationLiteral": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Enumeration",
+     "type": "UMLEnumeration",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Literals",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLStimulus": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Arguments",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Return",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Iteration",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Branch",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Sender",
+     "type": "UMLInstance",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "SendingStimuli",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Receiver",
+     "type": "UMLInstance",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ReceivingStimuli",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "CommunicationLink",
+     "type": "UMLLink",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Stimuli",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Action",
+     "type": "UMLAction",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Stimulus",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Activator",
+     "type": "UMLStimulus",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Activatees",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Predecessor",
+     "type": "UMLStimulus",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Successor",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Successor",
+     "type": "UMLStimulus",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Predecessor",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "InteractionInstanceSet",
+     "type": "UMLInteractionInstanceSet",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ParticipatingStimuli",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Activatees",
+     "type": "UMLStimulus",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Activator",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "PlayedRoles",
+     "type": "UMLMessage",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ConformingStimuli",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLAttributeLink": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "ValueExpression",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Attribute",
+     "type": "UMLAttribute",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "AttributeLinks",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Value_",
+     "type": "UMLInstance",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "AttributeLinks",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Instance",
+     "type": "UMLInstance",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Slots",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "LinkEnd",
+     "type": "UMLLinkEnd",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "QualifiedValues",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLRelationship": {
+   "abstract": true,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLGeneralization": {
+   "abstract": false,
+   "super": "UMLRelationship",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Discriminator",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Child",
+     "type": "UMLGeneralizableElement",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Generalizations",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Parent",
+     "type": "UMLGeneralizableElement",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Specializations",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Powertype",
+     "type": "UMLClassifier",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "PowertypeGeneralizations",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLInclude": {
+   "abstract": false,
+   "super": "UMLRelationship",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Addition",
+     "type": "UMLUseCase",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Includers",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Base",
+     "type": "UMLUseCase",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Includes",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLDependency": {
+   "abstract": false,
+   "super": "UMLRelationship",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Mapping",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Client",
+     "type": "UMLModelElement",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ClientDependencies",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Supplier",
+     "type": "UMLModelElement",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "SupplierDependencies",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLRealization": {
+   "abstract": false,
+   "super": "UMLDependency",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLExtend": {
+   "abstract": false,
+   "super": "UMLRelationship",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Condition",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Base",
+     "type": "UMLUseCase",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Extenders",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Extension",
+     "type": "UMLUseCase",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Extends",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "ExtensionPoints",
+     "type": "UMLExtensionPoint",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Extends",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLAssociation": {
+   "abstract": false,
+   "super": "UMLRelationship",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "AssociationClass",
+     "type": "UMLAssociationClass",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "AssociationSide",
+     "otherSideKind": "maeReference"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Connections",
+     "type": "UMLAssociationEnd",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Association",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Links",
+     "type": "UMLLink",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Association",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "AssociationRoles",
+     "type": "UMLAssociationRole",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Base",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLAssociationRole": {
+   "abstract": false,
+   "super": "UMLAssociation",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Multiplicity",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Base",
+     "type": "UMLAssociation",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "AssociationRoles",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Messages",
+     "type": "UMLMessage",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "CommunicationConnection",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ConformingLinks",
+     "type": "UMLLink",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "PlayedRoles",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLAction": {
+   "abstract": true,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Recurrence",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Target",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "IsAsynchronous",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Script",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "ActionSequence",
+     "type": "UMLActionSequence",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Actions",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Stimulus",
+     "type": "UMLStimulus",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Action",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "EntryState",
+     "type": "UMLState",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "EntryActions",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "ExitState",
+     "type": "UMLState",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ExitActions",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Transition",
+     "type": "UMLTransition",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Effects",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "DoActivityState",
+     "type": "UMLState",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "DoActivities",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Message",
+     "type": "UMLMessage",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Action",
+     "otherSideKind": "maeReference"
+    }
+   ],
+   "collections": [
+    {
+     "name": "ActualArguments",
+     "type": "UMLArgument",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Action",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLTerminateAction": {
+   "abstract": false,
+   "super": "UMLAction",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSendAction": {
+   "abstract": false,
+   "super": "UMLAction",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Signal",
+     "type": "UMLSignal",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "SendActions",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLActionSequence": {
+   "abstract": false,
+   "super": "UMLAction",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": [
+    {
+     "name": "Actions",
+     "type": "UMLAction",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "ActionSequence",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLCreateAction": {
+   "abstract": false,
+   "super": "UMLAction",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Instantiation",
+     "type": "UMLClassifier",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "CreateActions",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLDestroyAction": {
+   "abstract": false,
+   "super": "UMLAction",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLUninterpretedAction": {
+   "abstract": false,
+   "super": "UMLAction",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCallAction": {
+   "abstract": false,
+   "super": "UMLAction",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Operation",
+     "type": "UMLOperation",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "CallActions",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLReturnAction": {
+   "abstract": false,
+   "super": "UMLAction",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLFrame": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "FrameKind",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "RepresentedElement",
+     "type": "UMLModelElement",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Frames",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Interaction",
+     "type": "UMLInteraction",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnedFrames",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "InteractionInstanceSet",
+     "type": "UMLInteractionInstanceSet",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnedFrames",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLCollaborationInstanceSet": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Collaboration",
+     "type": "UMLCollaboration",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "CollaborationInstanceSets",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "RepresentedOperation",
+     "type": "UMLOperation",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnedCollaborationInstanceSets",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "RepresentedClassifier",
+     "type": "UMLClassifier",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnedCollaborationInstanceSets",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "InteractionInstanceSets",
+     "type": "UMLInteractionInstanceSet",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Context",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ParticipatingInstances",
+     "type": "UMLInstance",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "CollaborationInstanceSet",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "ParticipatingLinks",
+     "type": "UMLLink",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "CollaborationInstanceSet",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLParameter": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "DefaultValue",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "DirectionKind",
+     "type": "UMLParameterDirectionKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "pdkIn"
+    },
+    {
+     "name": "TypeExpression",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "BehavioralFeature",
+     "type": "UMLBehavioralFeature",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Parameters",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Type_",
+     "type": "UMLClassifier",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "TypedParameters",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Event",
+     "type": "UMLEvent",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Parameters",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "States",
+     "type": "UMLObjectFlowState",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Parameters",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLAssociationEnd": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "IsNavigable",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "Ordering",
+     "type": "UMLOrderingKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "okUnordered"
+    },
+    {
+     "name": "Aggregation",
+     "type": "UMLAggregationKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "akNone"
+    },
+    {
+     "name": "TargetScope",
+     "type": "UMLScopeKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "skInstance"
+    },
+    {
+     "name": "Multiplicity",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "Changeability",
+     "type": "UMLChangeableKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "ckChangeable"
+    }
+   ],
+   "references": [
+    {
+     "name": "Association",
+     "type": "UMLAssociation",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Connections",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Participant",
+     "type": "UMLClassifier",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Associations",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Qualifiers",
+     "type": "UMLAttribute",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "AssociationEnd",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "LinkEnds",
+     "type": "UMLLinkEnd",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "AssociationEnd",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "AssociationEndRoles",
+     "type": "UMLAssociationEndRole",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Base",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLAssociationEndRole": {
+   "abstract": false,
+   "super": "UMLAssociationEnd",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "CollaborationMultiplicity",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "Base",
+     "type": "UMLAssociationEnd",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "AssociationEndRoles",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "AvailableQualifiers",
+     "type": "UMLAttribute",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makAggregate",
+     "otherSide": "AssociationEndRoles",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLTransition": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "GuardCondition",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "State",
+     "type": "UMLState",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "InternalTransitions",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "StateMachine",
+     "type": "UMLStateMachine",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Transitions",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Source",
+     "type": "UMLStateVertex",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Outgoings",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Target",
+     "type": "UMLStateVertex",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Incomings",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Effects",
+     "type": "UMLAction",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Transition",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Triggers",
+     "type": "UMLEvent",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Transition",
+     "otherSideKind": "maeReference"
+    }
+   ]
+  },
+  "UMLExtensionPoint": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Location",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "UseCase",
+     "type": "UMLUseCase",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ExtensionPoints",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Extends",
+     "type": "UMLExtend",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ExtensionPoints",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLLink": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "Association",
+     "type": "UMLAssociation",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Links",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Owner",
+     "type": "UMLInstance",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "OwnedLinks",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "LinkObject",
+     "type": "UMLLinkObject",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "LinkSide",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "CollaborationInstanceSet",
+     "type": "UMLCollaborationInstanceSet",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ParticipatingLinks",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": [
+    {
+     "name": "Connections",
+     "type": "UMLLinkEnd",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "Link",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "Stimuli",
+     "type": "UMLStimulus",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "CommunicationLink",
+     "otherSideKind": "maeReference"
+    },
+    {
+     "name": "PlayedRoles",
+     "type": "UMLAssociationRole",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ConformingLinks",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLComment": {
+   "abstract": false,
+   "super": "UMLModelElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Body",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": [
+    {
+     "name": "AnnotatedElements",
+     "type": "UMLModelElement",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "Comments",
+     "otherSideKind": "maeCollection"
+    }
+   ]
+  },
+  "UMLTemplateParameter": {
+   "abstract": false,
+   "super": "UMLElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "ParameterType",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "DefaultValue",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "DefaultElement",
+     "type": "UMLModelElement",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "DefaultParameters",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Template",
+     "type": "UMLModelElement",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "TemplateParameters",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Parameter",
+     "type": "UMLModelElement",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "ParameterOwner",
+     "otherSideKind": "maeReference"
+    }
+   ],
+   "collections": []
+  },
+  "UMLTemplateArgument": {
+   "abstract": false,
+   "super": "UMLElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "ModelElement",
+     "type": "UMLModelElement",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makAggregate",
+     "otherSide": "TemplateArguments",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLElementImport": {
+   "abstract": false,
+   "super": "UMLElement",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "Visibility",
+     "type": "UMLVisibilityKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "vkPublic"
+    },
+    {
+     "name": "Alias",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "IsSpecification",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "ImportedElement",
+     "type": "UMLModelElement",
+     "readOnly": false,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makAggregate",
+     "otherSide": "ElementImports",
+     "otherSideKind": "maeCollection"
+    },
+    {
+     "name": "Package",
+     "type": "UMLPackage",
+     "readOnly": true,
+     "derived": false,
+     "composite": false,
+     "aggregate": "makNone",
+     "otherSide": "ElementImportItems",
+     "otherSideKind": "maeCollection"
+    }
+   ],
+   "collections": []
+  },
+  "UMLDiagram": {
+   "abstract": false,
+   "super": "Diagram",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLDeploymentDiagram": {
+   "abstract": false,
+   "super": "UMLDiagram",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLComponentDiagram": {
+   "abstract": false,
+   "super": "UMLDiagram",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSequenceDiagram": {
+   "abstract": false,
+   "super": "UMLDiagram",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "ShowSequenceNumber",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "MessageSignature",
+     "type": "UMLMessageSignatureKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "mskNone"
+    },
+    {
+     "name": "ShowActivation",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLCollaborationDiagram": {
+   "abstract": false,
+   "super": "UMLDiagram",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "ShowSequenceNumber",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "MessageSignature",
+     "type": "UMLMessageSignatureKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "mskNone"
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLSequenceRoleDiagram": {
+   "abstract": false,
+   "super": "UMLDiagram",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "ShowSequenceNumber",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "MessageSignature",
+     "type": "UMLMessageSignatureKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "mskNone"
+    },
+    {
+     "name": "ShowActivation",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLUseCaseDiagram": {
+   "abstract": false,
+   "super": "UMLDiagram",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLClassDiagram": {
+   "abstract": false,
+   "super": "UMLDiagram",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLActivityDiagram": {
+   "abstract": false,
+   "super": "UMLDiagram",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCollaborationRoleDiagram": {
+   "abstract": false,
+   "super": "UMLDiagram",
+   "definedIn": "UMLModels.pas",
+   "attributes": [
+    {
+     "name": "ShowSequenceNumber",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "MessageSignature",
+     "type": "UMLMessageSignatureKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "mskNone"
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLCompositeStructureDiagram": {
+   "abstract": false,
+   "super": "UMLDiagram",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLStatechartDiagram": {
+   "abstract": false,
+   "super": "UMLDiagram",
+   "definedIn": "UMLModels.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLNameCompartmentView": {
+   "abstract": true,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "NameLabel",
+     "type": "LabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "StereotypeLabel",
+     "type": "LabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "PropertyLabel",
+     "type": "LabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLListCompartmentView": {
+   "abstract": true,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLGeneralNodeView": {
+   "abstract": true,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "StereotypeDisplay",
+     "type": "UMLStereotypeDisplayKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "sdkLabel"
+    },
+    {
+     "name": "ShowParentName",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "ShowProperty",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "WordWrap",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "NameCompartment",
+     "type": "UMLNameCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLGeneralEdgeView": {
+   "abstract": true,
+   "super": "EdgeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "ShowProperty",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "NameLabel",
+     "type": "LabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "StereotypeLabel",
+     "type": "LabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "PropertyLabel",
+     "type": "LabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLAttributeCompartmentView": {
+   "abstract": false,
+   "super": "UMLListCompartmentView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLOperationCompartmentView": {
+   "abstract": false,
+   "super": "UMLListCompartmentView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLEnumerationLiteralCompartmentView": {
+   "abstract": false,
+   "super": "UMLListCompartmentView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLTemplateParameterCompartmentView": {
+   "abstract": false,
+   "super": "UMLListCompartmentView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLQualifierCompartmentView": {
+   "abstract": false,
+   "super": "UMLListCompartmentView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLInternalTransitionCompartmentView": {
+   "abstract": false,
+   "super": "UMLListCompartmentView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLClassifierView": {
+   "abstract": true,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "SuppressAttributes",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": true,
+     "default": ""
+    },
+    {
+     "name": "SuppressOperations",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": true,
+     "default": ""
+    },
+    {
+     "name": "ShowOperationSignature",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "ShowCompartmentStereotype",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "ShowCompartmentVisibility",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    }
+   ],
+   "references": [
+    {
+     "name": "AttributeCompartment",
+     "type": "UMLAttributeCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "OperationCompartment",
+     "type": "UMLOperationCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLPackageView": {
+   "abstract": false,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSubsystemView": {
+   "abstract": false,
+   "super": "UMLPackageView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "SuppressOperations",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": true,
+     "default": ""
+    },
+    {
+     "name": "ShowOperationSignature",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "ShowCompartmentStereotype",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "ShowCompartmentVisibility",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    }
+   ],
+   "references": [
+    {
+     "name": "OperationCompartment",
+     "type": "UMLOperationCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLModelView": {
+   "abstract": false,
+   "super": "UMLPackageView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLEnumerationView": {
+   "abstract": false,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "SuppressLiterals",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": true,
+     "default": ""
+    },
+    {
+     "name": "SuppressOperations",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": true,
+     "default": ""
+    },
+    {
+     "name": "ShowOperationSignature",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "ShowCompartmentStereotype",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "ShowCompartmentVisibility",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    }
+   ],
+   "references": [
+    {
+     "name": "EnumerationLiteralCompartment",
+     "type": "UMLEnumerationLiteralCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "OperationCompartment",
+     "type": "UMLOperationCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLClassView": {
+   "abstract": false,
+   "super": "UMLClassifierView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "TemplateParameterCompartment",
+     "type": "UMLTemplateParameterCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLInterfaceView": {
+   "abstract": false,
+   "super": "UMLClassifierView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSignalView": {
+   "abstract": false,
+   "super": "UMLClassifierView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLExceptionView": {
+   "abstract": false,
+   "super": "UMLSignalView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLGeneralizationView": {
+   "abstract": false,
+   "super": "UMLGeneralEdgeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLRealizationView": {
+   "abstract": false,
+   "super": "UMLGeneralEdgeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLDependencyView": {
+   "abstract": false,
+   "super": "UMLGeneralEdgeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLAssociationView": {
+   "abstract": false,
+   "super": "UMLGeneralEdgeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "ShowCompartmentStereotype",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    },
+    {
+     "name": "ShowCompartmentVisibility",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": "True"
+    }
+   ],
+   "references": [
+    {
+     "name": "HeadRoleNameLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "TailRoleNameLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "HeadMultiplicityLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "TailMultiplicityLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "HeadPropertyLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "TailPropertyLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "HeadQualifierCompartment",
+     "type": "UMLQualifierCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "TailQualifierCompartment",
+     "type": "UMLQualifierCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLAssociationClassView": {
+   "abstract": false,
+   "super": "EdgeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCustomComponentView": {
+   "abstract": false,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLComponentView": {
+   "abstract": false,
+   "super": "UMLCustomComponentView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "ResidentCompartment",
+     "type": "UMLResidentCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLComponentInstanceView": {
+   "abstract": false,
+   "super": "UMLCustomComponentView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCustomNodeView": {
+   "abstract": false,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLNodeView": {
+   "abstract": false,
+   "super": "UMLCustomNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "DeployedComponentCompartment",
+     "type": "UMLDeployedComponentCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "DeployedArtifactCompartment",
+     "type": "UMLDeployedArtifactCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLNodeInstanceView": {
+   "abstract": false,
+   "super": "UMLCustomNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLActorView": {
+   "abstract": false,
+   "super": "UMLClassifierView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLUseCaseView": {
+   "abstract": false,
+   "super": "UMLClassifierView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "ExtensionPointCompartment",
+     "type": "UMLExtensionPointCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLIncludeView": {
+   "abstract": false,
+   "super": "UMLGeneralEdgeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLExtendView": {
+   "abstract": false,
+   "super": "UMLGeneralEdgeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLLifeLineView": {
+   "abstract": false,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCustomSeqObjectView": {
+   "abstract": true,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "LifeLine",
+     "type": "UMLLifeLineView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLSeqObjectView": {
+   "abstract": false,
+   "super": "UMLCustomSeqObjectView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSeqClassifierRoleView": {
+   "abstract": false,
+   "super": "UMLCustomSeqObjectView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLActivationView": {
+   "abstract": false,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCustomSeqMessageView": {
+   "abstract": true,
+   "super": "EdgeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "ShowProperty",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "NameLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "StereotypeLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "PropertyLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "Activation",
+     "type": "UMLActivationView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLSeqMessageView": {
+   "abstract": false,
+   "super": "UMLCustomSeqMessageView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSeqStimulusView": {
+   "abstract": false,
+   "super": "UMLCustomSeqMessageView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCollaborationView": {
+   "abstract": false,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "TemplateParameterCompartment",
+     "type": "UMLTemplateParameterCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLCollaborationInstanceSetView": {
+   "abstract": false,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCustomColObjectView": {
+   "abstract": true,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLColObjectView": {
+   "abstract": false,
+   "super": "UMLCustomColObjectView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "SlotCompartment",
+     "type": "UMLSlotCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLColClassifierRoleView": {
+   "abstract": false,
+   "super": "UMLCustomColObjectView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCompositeStructureDiagramView": {
+   "abstract": false,
+   "super": "UMLDiagramView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLLinkView": {
+   "abstract": false,
+   "super": "UMLGeneralEdgeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "HeadEndLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "TailEndLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLAssociationRoleView": {
+   "abstract": false,
+   "super": "UMLAssociationView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCustomColMessageView": {
+   "abstract": true,
+   "super": "EdgeNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "ShowProperty",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "NameLabel",
+     "type": "NodeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "StereotypeLabel",
+     "type": "NodeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "PropertyLabel",
+     "type": "NodeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLColMessageView": {
+   "abstract": false,
+   "super": "UMLCustomColMessageView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLColStimulusView": {
+   "abstract": false,
+   "super": "UMLCustomColMessageView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCustomStateView": {
+   "abstract": true,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "InternalTransitionCompartment",
+     "type": "UMLInternalTransitionCompartmentView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLStateView": {
+   "abstract": false,
+   "super": "UMLCustomStateView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSubmachineStateView": {
+   "abstract": false,
+   "super": "UMLCustomStateView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "IncludeLabel",
+     "type": "LabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLPseudostateView": {
+   "abstract": false,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLFinalStateView": {
+   "abstract": false,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLActionStateView": {
+   "abstract": false,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSubactivityStateView": {
+   "abstract": false,
+   "super": "UMLActionStateView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "IncludeLabel",
+     "type": "LabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLSwimlaneView": {
+   "abstract": false,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "Direction",
+     "type": "UMLSwimlaneDirectionKind",
+     "readOnly": false,
+     "derived": false,
+     "default": "slkVertical"
+    }
+   ],
+   "references": [
+    {
+     "name": "NameLabel",
+     "type": "NodeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLTransitionView": {
+   "abstract": false,
+   "super": "UMLGeneralEdgeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLDiagramView": {
+   "abstract": false,
+   "super": "DiagramView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLClassDiagramView": {
+   "abstract": false,
+   "super": "UMLDiagramView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLUseCaseDiagramView": {
+   "abstract": false,
+   "super": "UMLDiagramView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSequenceDiagramView": {
+   "abstract": false,
+   "super": "UMLDiagramView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSequenceRoleDiagramView": {
+   "abstract": false,
+   "super": "UMLDiagramView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCollaborationDiagramView": {
+   "abstract": false,
+   "super": "UMLDiagramView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCollaborationRoleDiagramView": {
+   "abstract": false,
+   "super": "UMLDiagramView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLStatechartDiagramView": {
+   "abstract": false,
+   "super": "UMLDiagramView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLActivityDiagramView": {
+   "abstract": false,
+   "super": "UMLDiagramView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLComponentDiagramView": {
+   "abstract": false,
+   "super": "UMLDiagramView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLDeploymentDiagramView": {
+   "abstract": false,
+   "super": "UMLDiagramView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCustomTextView": {
+   "abstract": true,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "Text",
+     "type": "String",
+     "readOnly": true,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLTextView": {
+   "abstract": false,
+   "super": "UMLCustomTextView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLNoteView": {
+   "abstract": false,
+   "super": "UMLCustomTextView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLNoteLinkView": {
+   "abstract": false,
+   "super": "EdgeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLObjectFlowStateView": {
+   "abstract": false,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLFlowFinalStateView": {
+   "abstract": false,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSystemBoundaryView": {
+   "abstract": false,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "Caption",
+     "type": "String",
+     "readOnly": true,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "UMLSignalAcceptStateView": {
+   "abstract": false,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSignalSendStateView": {
+   "abstract": false,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLArtifactView": {
+   "abstract": false,
+   "super": "UMLClassifierView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLResidentCompartmentView": {
+   "abstract": false,
+   "super": "UMLListCompartmentView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLDeployedComponentCompartmentView": {
+   "abstract": false,
+   "super": "UMLListCompartmentView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLDeployedArtifactCompartmentView": {
+   "abstract": false,
+   "super": "UMLListCompartmentView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLSlotCompartmentView": {
+   "abstract": false,
+   "super": "UMLListCompartmentView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLPortView": {
+   "abstract": false,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "ShowProperty",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [
+    {
+     "name": "NameLabel",
+     "type": "NodeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "StereotypeLabel",
+     "type": "NodeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "PropertyLabel",
+     "type": "NodeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLPartView": {
+   "abstract": false,
+   "super": "UMLGeneralNodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLConnectorView": {
+   "abstract": false,
+   "super": "UMLGeneralEdgeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "HeadRoleNameLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "TailRoleNameLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "HeadMultiplicityLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "TailMultiplicityLabel",
+     "type": "EdgeLabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLCustomFrameView": {
+   "abstract": true,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "NameLabel",
+     "type": "LabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    },
+    {
+     "name": "FrameTypeLabel",
+     "type": "LabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLFrameView": {
+   "abstract": false,
+   "super": "UMLCustomFrameView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLCombinedFragmentView": {
+   "abstract": false,
+   "super": "UMLCustomFrameView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "UMLInteractionOperandView": {
+   "abstract": false,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [
+    {
+     "name": "GuardLabel",
+     "type": "LabelView",
+     "readOnly": true,
+     "derived": false,
+     "composite": true,
+     "aggregate": "makComposite",
+     "otherSide": "",
+     "otherSideKind": ""
+    }
+   ],
+   "collections": []
+  },
+  "UMLExtensionPointCompartmentView": {
+   "abstract": false,
+   "super": "UMLListCompartmentView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "ShapeView": {
+   "abstract": true,
+   "super": "NodeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "LineWidth",
+     "type": "Integer",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "LineKind",
+     "type": "LineKind",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "RectangleView": {
+   "abstract": false,
+   "super": "ShapeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "EllipseView": {
+   "abstract": false,
+   "super": "ShapeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "RoundRectView": {
+   "abstract": false,
+   "super": "ShapeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [],
+   "references": [],
+   "collections": []
+  },
+  "LineView": {
+   "abstract": false,
+   "super": "ShapeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "Points",
+     "type": "Points",
+     "readOnly": true,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "BeginArrowheadStyle",
+     "type": "ArrowheadStyleKind",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "EndArrowheadStyle",
+     "type": "ArrowheadStyleKind",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  },
+  "ImageView": {
+   "abstract": false,
+   "super": "ShapeView",
+   "definedIn": "UMLViews.pas",
+   "attributes": [
+    {
+     "name": "Type_",
+     "type": "ImageKind",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "ImageData",
+     "type": "String",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    },
+    {
+     "name": "MaintainAspectRatio",
+     "type": "Boolean",
+     "readOnly": false,
+     "derived": false,
+     "default": ""
+    }
+   ],
+   "references": [],
+   "collections": []
+  }
+ },
+ "containment": {
+  "Diagram": {
+   "rules": [],
+   "otherwise": false
+  },
+  "UMLInteractionInstanceSet": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLStimulus"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLState": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLAction"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLCompositeState": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLStateVertex"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLInteraction": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLMessage"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLMessage": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLAction"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLStateMachine": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLCompositeState",
+      "UMLTransition"
+     ],
+     "allow": true
+    },
+    {
+     "kinds": [
+      "UMLElement"
+     ],
+     "allow": false
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLActivityGraph": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLPartition"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLOperation": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLCollaboration",
+      "UMLCollaborationInstanceSet",
+      "UMLStateMachine",
+      "UMLParameter"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLCollaboration": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLInteraction",
+      "UMLAssociationRole",
+      "UMLClassifierRole",
+      "UMLTemplateParameter"
+     ],
+     "allow": true
+    },
+    {
+     "kinds": [
+      "UMLElement"
+     ],
+     "allow": false
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLClassifier": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLCollaboration",
+      "UMLCollaborationInstanceSet",
+      "UMLStateMachine",
+      "UMLFeature"
+     ],
+     "allow": true
+    },
+    {
+     "kinds": [
+      "UMLElement"
+     ],
+     "allow": false
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLPackage": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLPackage",
+      "UMLClassifier",
+      "UMLRelationship",
+      "UMLAssociationClass",
+      "UMLInstance",
+      "UMLLink"
+     ],
+     "allow": true
+    },
+    {
+     "kinds": [
+      "UMLFeature"
+     ],
+     "allow": false
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLSubsystem": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLOperation"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLProject": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLPackage"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": false
+  },
+  "UMLEnumeration": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLAttribute"
+     ],
+     "allow": false
+    },
+    {
+     "kinds": [
+      "UMLEnumerationLiteral"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLClass": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLClass",
+      "UMLInterface",
+      "UMLEnumeration",
+      "UMLSignal",
+      "UMLTemplateParameter"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLNode": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLOperation"
+     ],
+     "allow": false
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLStimulus": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLAction"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLAction": {
+   "rules": [],
+   "otherwise": false
+  },
+  "UMLCollaborationInstanceSet": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLInteractionInstanceSet",
+      "UMLLink",
+      "UMLObject"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLAssociationEnd": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLAttribute"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  },
+  "UMLTransition": {
+   "rules": [
+    {
+     "kinds": [
+      "UMLEvent"
+     ],
+     "allow": true
+    }
+   ],
+   "otherwise": "inherit"
+  }
+ }
+}

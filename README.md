@@ -1,0 +1,146 @@
+# staruml5
+
+구세대 **StarUML 5.0**의 프로젝트 파일(`.uml`)을 LLM이 읽고 쓰게 해 주는 Claude Code 스킬이다.
+
+StarUML 5.0은 2006년에 나온 오픈소스 UML 도구이고, 지금도 이 버전의 `.uml` 파일로 설계 문서를 관리하는 곳이
+있다. 그런데 이 파일은 내부 구조가 알려져 있지 않아서, PlantUML이나 Mermaid처럼 LLM에게 맡기기가 어려웠다.
+이 스킬은 그 구조를 도구가 대신 다룬다.
+
+- **모델은 내용만 쓴다.** "어떤 클래스가 있고, 누가 누구에게 무슨 메시지를 보내는가"를 짧은 JSON으로 쓰면
+  도구가 `.uml` 파일을 만든다. ID, 양방향 참조, 좌표는 도구가 맞춘다.
+- **그림까지 만든다.** 클래스 다이어그램과 시퀀스 다이어그램은 StarUML에서 열자마자 그려져 있다.
+- **StarUML이 그린 그림으로 확인한다.** StarUML을 최소화해 띄워 다이어그램을 PNG로 뽑고, 라벨과 상자와 선의
+  겹침을 StarUML이 계산한 실제 좌표로 검사한다.
+- **원본은 고치지 않는다.** 결과는 항상 새 파일이고, 쓴 뒤 형식 검사를 통과해야 남는다.
+- 읽기와 쓰기는 Python 3 기본 라이브러리만 쓴다. StarUML이 없어도, 인터넷이 없어도 된다.
+
+현행 StarUML(2.0 이후, `.mdj` 파일)과는 파일 형식이 다르다. 이 스킬은 5.0의 `.uml`만 다룬다.
+
+## 예시
+
+`skills/staruml5/assets/samples/library.edits.json`(편집 파일)을 빈 프로젝트에 적용하면 `library.uml`이 된다.
+아래 그림은 그 파일을 StarUML 5.0.2.1570이 그린 것이다.
+
+| 클래스 다이어그램 | 시퀀스 다이어그램 |
+|---|---|
+| ![클래스 다이어그램](docs/images/class-diagram.png) | ![시퀀스 다이어그램](docs/images/sequence-diagram.png) |
+
+편집 파일의 모양은 이렇다.
+
+```json
+{"edits": [
+  {"op": "create", "as": "svc", "type": "UMLClass", "in": "Class", "name": "LoanService"},
+  {"op": "create", "type": "UMLAttribute", "in": "@svc", "name": "maxLoans",
+   "attrs": {"TypeExpression": "int", "Visibility": "vkPrivate", "InitialValue": "5"}},
+  {"op": "create", "type": "UMLDependency", "in": "Class",
+   "refs": {"Client": "@svc", "Supplier": "Class::Catalog"}},
+  {"op": "class_diagram", "in": "ClassDiagram", "name": "대출 처리",
+   "elements": ["@svc", "Class::Catalog", "Class::Book"]}
+]}
+```
+
+## 설치
+
+### 1. 마켓플레이스로 설치 (GitHub에 접근할 수 있는 PC)
+
+```text
+/plugin marketplace add Peace-Min/staruml5
+/plugin install staruml5@staruml5
+/reload-plugins
+```
+
+설치 뒤에는 "이 uml 파일에 클래스 다이어그램 만들어줘"처럼 요청하면 모델이 스킬을 스스로 쓴다.
+
+### 2. 폐쇄망 PC (GitHub에 접근할 수 없음)
+
+이 저장소 폴더를 통째로 반입한 뒤 둘 중 하나를 쓴다.
+
+- **로컬 마켓플레이스로 등록**: 반입한 폴더 경로를 그대로 준다.
+
+  ```text
+  /plugin marketplace add C:\tools\staruml5
+  /plugin install staruml5@staruml5
+  /reload-plugins
+  ```
+
+- **플러그인 설치 없이 사용**: 반입한 폴더에서 Claude Code를 시작하면 `.claude/skills/`의 진입점으로
+  `/staruml5`가 바로 보인다. 다른 프로젝트에서 쓰려면 `skills/staruml5` 폴더를 그 프로젝트의
+  `.claude/skills/` 아래에 복사한다.
+
+### 3. Claude Code 없이 도구만 사용
+
+```powershell
+python skills\staruml5\scripts\staruml5_reader.py 모델.uml -o 모델.md
+```
+
+```powershell
+python skills\staruml5\scripts\staruml5_edit.py apply 모델.uml 편집.json -o 결과.uml
+```
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File skills\staruml5\scripts\capture_diagrams.ps1 결과.uml -OutDir out\shots -Check
+```
+
+## 요구 사항
+
+- **읽기와 쓰기**: Python 3. 3.12에서 확인했다. 추가 패키지는 없다.
+- **캡처와 겹침 검사**: Windows, Windows PowerShell 5.1, StarUML 5.0. 5.0.2.1570에서 확인했다.
+  StarUML이 없는 PC에서는 이 단계만 못 한다.
+
+## 확인된 범위
+
+- **읽고 그대로 다시 쓰면 원본과 바이트 단위로 같다.** StarUML이 저장한 실제 파일들로 확인했다.
+- **도구가 쓴 파일이 StarUML 5.0.2.1570에서 열리고 그림으로 그려진다.** 클래스 다이어그램과 시퀀스
+  다이어그램, 빈 프로젝트에서 시작한 파일 모두 확인했다.
+- **상자의 크기 계산이 StarUML이 잰 값과 같다.** 테스트에 실측값이 들어 있다.
+
+## 알아 둘 한계
+
+- **그림까지 쓰는 것은 클래스 다이어그램과 시퀀스 다이어그램뿐이다.** 유스케이스, 액티비티, 상태 다이어그램은
+  모델 요소만 만들 수 있고, 그 요소를 StarUML에서 열어 확인한 적은 없다.
+- **기존 다이어그램은 부분 수정이 안 된다.** 지우고 다시 만든다. 사람이 손으로 옮긴 위치는 사라진다.
+- **관계가 많은 클래스 다이어그램은 선이 엇갈린다.** 선이 상자를 뚫지는 않게 놓지만 엇갈림은 줄이지 않는다.
+- 인터페이스, 열거형, 패키지 상자는 StarUML로 그려 확인하지 않았다.
+- 자기 자신과 이어진 연관은 클래스 다이어그램에 그리지 않는다.
+- 유닛 파일(`.unt`)로 쪼갠 프로젝트는 합쳐 읽지 않는다.
+- 겹침 검사는 선끼리의 엇갈림, 시퀀스의 묶음 상자와 활성 막대는 보지 않는다. 그림을 직접 봐야 한다.
+- 형식 규칙은 StarUML 5.0.1.1560의 소스에서 뽑았고, 5.0.2.1570이 저장한 파일과 어긋남이 없었다.
+  다른 5.0.x 빌드는 확인하지 않았다.
+
+## 문서
+
+- [스킬 설명서](skills/staruml5/SKILL.md): 모델이 읽는 본문.
+- [편집 형식](skills/staruml5/references/edit-format.md)
+- [그림으로 확인하기](skills/staruml5/references/capture.md)
+- [출처와 라이선스 고지](NOTICE.md)
+
+## 구성
+
+```text
+.claude-plugin/            플러그인과 마켓플레이스 설정
+.claude/skills/staruml5/   저장소를 그대로 열었을 때의 진입점
+skills/staruml5/
+  SKILL.md
+  scripts/                 읽기, 쓰기, 검사, 캡처 도구와 형식 규칙표
+  references/              편집 형식과 캡처 설명
+  assets/samples/          도서 대출 예시 (편집 파일과 결과)
+tests/                     단위 테스트와 시험용 파일
+tools/                     규칙표를 StarUML 소스에서 뽑는 스크립트, 되쓰기 점검
+docs/images/               README의 그림
+```
+
+## 검증
+
+```powershell
+python tests\test_staruml5_doc.py
+```
+
+```powershell
+python tests\test_staruml5_reader.py
+```
+
+## 라이선스
+
+GPL-2.0-or-later. 형식 규칙표(`staruml5_metamodel.json`)를 GPL로 배포된 StarUML 5.0의 소스에서 뽑았기
+때문에 같은 라이선스를 따른다. 자세한 출처는 [NOTICE.md](NOTICE.md)에 있다.
+이 저장소는 StarUML 프로젝트와 관계가 없다.

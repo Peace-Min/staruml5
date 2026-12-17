@@ -1,0 +1,12 @@
+{
+  "name": "staruml5",
+  "version": "0.1.0",
+  "description": "Read and write legacy StarUML 5.0 project files (.uml) from Claude Code: read a model as Markdown, create classes, attributes, operations and relations, write class diagrams and sequence diagrams including their layout, then render them with StarUML itself and check for overlaps. Python 3 standard library only; rendering needs Windows PowerShell 5.1 and StarUML 5.0. Not for StarUML 2+ (.mdj).",
+  "author": {
+    "name": "Peace-Min",
+    "url": "https://github.com/Peace-Min"
+  },
+  "repository": "https://github.com/Peace-Min/staruml5",
+  "license": "GPL-2.0-or-later",
+  "keywords": ["staruml", "uml", "class-diagram", "sequence-diagram", "offline", "air-gapped", "python", "windows"]
+}
