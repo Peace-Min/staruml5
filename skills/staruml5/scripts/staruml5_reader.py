@@ -355,6 +355,9 @@ def _views_under(node: Node):
         yield from _views_under(child)
 
 
+PACKAGE_TYPES = ("UMLPackage", "UMLModel", "UMLSubsystem", "UMLProject")
+
+
 def _diagram_line(diagram: Node, index: dict[str, Node]) -> str:
     shown: list[Node] = []
     seen: set[str] = set()
@@ -372,6 +375,14 @@ def _diagram_line(diagram: Node, index: dict[str, Node]) -> str:
     # guid 를 함께 적는다. 다이어그램은 패키지와 이름이 같은 경우가 많아 이름 경로로는 가리킬 수 없을 때가 있다.
     line = f"- `{diagram.name or '(이름 없음)'}` ({diagram.kind}"
     line += f", 위치: `{owner}`" if owner else ""
+    # 액티비티, 상태, 시퀀스, 협력은 그래프나 묶음 안에 든다. 같은 곳에 새 다이어그램을 만들 때 편집의 "in" 에
+    # 그대로 쓸 패키지를 따로 적는다. 위치와 같으면(클래스 다이어그램 등) 적지 않는다.
+    package = diagram.parent
+    while package is not None and package.type not in PACKAGE_TYPES:
+        package = package.parent
+    if package is not None and package is not diagram.parent:
+        where = qualified_name(package) if package.type != "UMLProject" else ""
+        line += f", 패키지: `{where}`" if where else ", 패키지: (최상위)"
     line += f", guid:{diagram.guid}"
     if diagram.type in ("UMLSequenceDiagram", "UMLSequenceRoleDiagram",
                         "UMLCollaborationDiagram", "UMLCollaborationRoleDiagram"):

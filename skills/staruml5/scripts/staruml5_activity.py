@@ -512,8 +512,9 @@ def build_activity(document, owner, name: str, nodes: list[dict], flows: list[di
         graph = owner if reuse else create("UMLActivityGraph", owner, attrs={"Name": name})
         top = graph.owned.get("Top") or create("UMLCompositeState", graph, "Top", attrs={"Name": "TOP"})
         known = {p.name: p for p in graph.cols.get("Partitions", [])}
-        partitions = [known.get(l["name"]) or create("UMLPartition", graph, "Partitions", attrs={"Name": l["name"]})
-                      for l in lanes]
+        partitions = [known.get(l["name"]) or create("UMLPartition", graph, "Partitions", attrs={
+                          "Name": l["name"], **({"Documentation": l["doc"]} if l.get("doc") else {}),
+                          **({"StereotypeName": l["stereotype"]} if l.get("stereotype") else {})}) for l in lanes]
         models = []
         for spec, kind in zip(nodes, kinds):
             type_name, _, pseudo = KINDS[kind]
@@ -532,6 +533,10 @@ def build_activity(document, owner, name: str, nodes: list[dict], flows: list[di
                 attrs["Name"] = spec["name"]
             if spec.get("guard"):
                 attrs["GuardCondition"] = spec["guard"]
+            if spec.get("stereotype"):
+                attrs["StereotypeName"] = spec["stereotype"]
+            if spec.get("doc"):
+                attrs["Documentation"] = spec["doc"]
             transitions.append(create("UMLTransition", graph, "Transitions", attrs=attrs,
                                       refs={"Source": models[a], "Target": models[b]}, force=True))
 
@@ -612,10 +617,13 @@ def describe_activities(document) -> list[dict]:
         view = diagram.owned.get("DiagramView")
         views = list(view.cols.get("OwnedViews", [])) if view is not None else []
         model = lambda v: document.index.get(v.refs["Model"].guid) if "Model" in v.refs else None
-        lanes, nodes, flows, unread = [], [], [], defaultdict(int)
-        lane_rects = sorted(((_rect(v), model(v).name) for v in views if v.type == "UMLSwimlaneView" and model(v) is not None))
-        for number, (_, name) in enumerate(lane_rects, 1):
-            lanes.append({"as": f"lane{number}", "name": name})
+        lanes, nodes, flows, unread, lost = [], [], [], defaultdict(int), []
+        carry = sys.modules["staruml5_doc"].carry
+        lane_views = sorted((v for v in views if v.type == "UMLSwimlaneView" and model(v) is not None), key=_rect)
+        lane_rects = [(_rect(v), model(v).name) for v in lane_views]
+        for number, v in enumerate(lane_views, 1):
+            lanes.append({"as": f"lane{number}", "name": model(v).name})
+            lost += carry(lanes[-1], model(v), model(v).name, slots=("Views",))
         alias = {}
         for v in sorted((v for v in views if "Head" not in v.refs), key=lambda v: (_rect(v)[1], _rect(v)[0])):
             if v.type == "UMLSwimlaneView":
@@ -629,6 +637,8 @@ def describe_activities(document) -> list[dict]:
             one = {"as": alias[v.guid], "kind": kind}
             if m.name and kind in NAMED:
                 one["name"] = m.name
+            lost += carry(one, m, m.name or kind, attrs=("PseudostateKind",),
+                          slots=("Incomings", "Outgoings", "Views"))
             l, t, r, b = _rect(v)
             for number, (box, _) in enumerate(lane_rects, 1):
                 if box[0] <= (l + r) / 2 < box[2]:
@@ -646,12 +656,16 @@ def describe_activities(document) -> list[dict]:
                 one["guard"] = m.attrs["GuardCondition"]
             if m.name:
                 one["name"] = m.name
+            lost += carry(one, m, f"{tail} -> {head}", attrs=("GuardCondition",),
+                          slots=("Views",), refs=("Source", "Target"))
             flows.append(one)
-        result.append({
-            "delete": {"op": "delete", "target": f"guid:{diagram.guid}", "with_contents": True},
-            "in": f"guid:{diagram.parent.guid}", "name": diagram.name,
-            "lanes": lanes, "nodes": nodes, "flows": flows, "not_read": dict(unread),
-        })
+        top = {"delete": {"op": "delete", "target": f"guid:{diagram.guid}", "with_contents": True},
+               "in": f"guid:{diagram.parent.guid}", "name": diagram.name}
+        lost += carry(top, diagram, diagram.name, slots=("DiagramView",))
+        if lost:
+            unread["attributes"] = lost
+        unread.update(rebuild_losses(document, diagram))
+        result.append({**top, "lanes": lanes, "nodes": nodes, "flows": flows, "not_read": dict(unread)})
     return result
 
 
@@ -659,15 +673,51 @@ def describe_activities(document) -> list[dict]:
 WITH_CONTENTS = {"UMLActivityDiagram", "UMLStatechartDiagram"}
 
 
-def delete_with_contents(document, diagram) -> int:
-    """다이어그램과, 그 그림에만 그려진 모델 요소(노드, 전이, 구획, 상태 ...)를 지운다. 비게 된 그래프는 남긴다."""
-    if diagram.type not in WITH_CONTENTS:
-        raise DocError("with_contents 는 " + ", ".join(sorted(WITH_CONTENTS)) + " 를 지울 때만 쓸 수 있습니다.")
+def _drawn(document, diagram) -> tuple[set, set]:
+    """(이 그림에 그려진 모델 guid, 다른 그림에 그려진 모델 guid)."""
     inside = {e.guid for e in diagram.walk()}
     drawn_here, drawn_elsewhere = set(), set()
     for el in document.elements():
         if "Model" in el.refs and el.parent is not None and el.slot == "OwnedViews":
             (drawn_here if el.guid in inside else drawn_elsewhere).add(el.refs["Model"].guid)
+    return drawn_here, drawn_elsewhere
+
+
+def rebuild_losses(document, diagram) -> dict:
+    """이 그림을 with_contents 로 지우고 다시 만들 때 되돌릴 수 없는 것. describe_* 의 not_read 에 붙인다.
+
+    StarUML 에서 그림의 Delete 는 상자만 지우고 모델 요소는 남긴다. 그래서 실무 파일에는 그림에 없는 노드와
+    전이가 흔하다. 지울 노드에 걸린 그런 전이는 함께 지워지고, 다른 그림에도 그려진 요소는 지우지 않아서
+    다시 만들면 같은 이름이 하나 더 생긴다.
+    """
+    here, elsewhere = _drawn(document, diagram)
+    doomed = here - elsewhere
+    graph = diagram.parent
+    lost = sum(1 for t in graph.cols.get("Transitions", []) if isinstance(t, type(diagram)) and t.guid not in here
+               and any(r in t.refs and t.refs[r].guid in doomed for r in ("Source", "Target")))
+    shared = sum(1 for guid in here & elsewhere if guid in document.index
+                 and document.index[guid].type not in ("UMLPartition",))
+    view = diagram.owned.get("DiagramView")
+    seen: dict = {}
+    for v in (view.cols.get("OwnedViews", []) if view is not None else []):
+        if "Model" in v.refs and "Head" not in v.refs and v.type != "UMLSwimlaneView":
+            seen[v.refs["Model"].guid] = seen.get(v.refs["Model"].guid, 0) + 1
+    twice = sum(n - 1 for n in seen.values() if n > 1)
+    found = {}
+    if lost:
+        found["그림에 없는 전이(함께 지워짐)"] = lost
+    if twice:
+        found["한 그림에 두 번 그려진 요소(다시 만들면 둘로 나뉨)"] = twice
+    if shared:
+        found["다른 그림에도 그려진 요소(다시 만들면 하나 더 생김)"] = shared
+    return found
+
+
+def delete_with_contents(document, diagram) -> int:
+    """다이어그램과, 그 그림에만 그려진 모델 요소(노드, 전이, 구획, 상태 ...)를 지운다. 비게 된 그래프는 남긴다."""
+    if diagram.type not in WITH_CONTENTS:
+        raise DocError("with_contents 는 " + ", ".join(sorted(WITH_CONTENTS)) + " 를 지울 때만 쓸 수 있습니다.")
+    drawn_here, drawn_elsewhere = _drawn(document, diagram)
     count = document.delete(diagram)
     for guid in sorted(drawn_here - drawn_elsewhere):
         if guid in document.index:

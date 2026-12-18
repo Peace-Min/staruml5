@@ -752,8 +752,10 @@ def build_class_diagram(document, owner, name: str, elements: list | None = None
     resolve = resolve or document.find
     meta = document.meta
     node_views, icon = DIAGRAM_KINDS[kind]
-    if bool(elements) == bool(rows):
-        raise DocError("elements 와 rows 중 하나만 주어야 합니다.")
+    if not elements and not rows:
+        raise DocError("그릴 요소가 없습니다. elements 나 rows 에 요소를 적습니다.")
+    if elements and rows:
+        raise DocError("elements 와 rows 는 함께 쓸 수 없습니다. 둘 중 하나만 줍니다.")
     given_rows = [[resolve(spec) for spec in row] for row in rows] if rows else None
     models = [m for row in given_rows for m in row] if given_rows else [resolve(spec) for spec in elements]
     if len({m.guid for m in models}) != len(models):

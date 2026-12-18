@@ -46,7 +46,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬경로>\scripts\capt
 powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬경로>\scripts\capture_diagrams.ps1" "<스킬경로>\assets\samples\library.uml" -OutDir out\shots_one -NameLike "도서 대출*"
 ```
 
-겹침을 숫자로 검사한다. `-Check`를 붙이면 뽑으면서 함께 검사한다. 시퀀스, 클래스, 유스케이스, 액티비티 다이어그램이 대상이다.
+겹침을 숫자로 검사한다. `-Check`를 붙이면 뽑으면서 함께 검사한다. 복합 구조를 뺀 10종이 대상이고, 종류마다 무엇을
+보는지는 아래 "`-Check`가 보는 것"에 있다.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬경로>\scripts\capture_diagrams.ps1" "<스킬경로>\assets\samples\library.uml" -OutDir out\shots_check -Check

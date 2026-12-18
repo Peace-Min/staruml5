@@ -14,96 +14,16 @@
 원본 파일은 절대 고치지 않는다. 결과는 항상 새 파일로 쓰고, 쓴 뒤에 형식 검사를 한다.
 검사에 실패하면 결과 파일을 남기지 않는다.
 
-편집 파일(JSON) 형식. 아래의 Library 는 예시 파일의 패키지 이름이다. 실제 경로는 파일마다 다르니
-읽기 도구(staruml5_reader.py)의 결과에서 찾아 쓴다.
-
-  {"edits": [
-    {"op": "create", "as": "c1", "type": "UMLClass", "in": "Library",
-     "name": "LoanService", "attrs": {"Documentation": "설명"}},
-    {"op": "create", "type": "UMLAttribute", "in": "@c1", "name": "maxLoans",
-     "attrs": {"TypeExpression": "int", "Visibility": "vkPrivate"}},
-    {"op": "create", "type": "UMLDependency", "in": "Library",
-     "refs": {"Client": "@c1", "Supplier": "Library::Catalog"}},
-    {"op": "set", "target": "Library::Book", "attrs": {"Documentation": "..."}},
-    {"op": "delete", "target": "guid:XXXXXXXXXXXXXXXXXXXXXXXX"}
-  ]}
-
-요소를 가리키는 방법은 세 가지다.
-  "패키지::클래스"   이름 경로. 최상위(프로젝트)는 쓰지 않는다.
-  "guid:..."         같은 이름이 여럿일 때. 읽기 결과의 다이어그램 목록과 적용 출력에 나온다.
-  "@별칭"            같은 편집 파일 안에서 "as" 로 붙인 이름.
-
-"in" 은 새 요소를 담을 부모다. 들어갈 자리는 종류에 맞춰 자동으로 고른다
-(속성은 Attributes, 연산은 Operations). 자리가 여럿이면 "where" 로 지정한다.
-프로젝트 바로 아래에 만들려면 "in": "/" 를 쓴다.
-양방향 관계의 반대쪽은 자동으로 맞춘다. 한쪽만 적으면 된다.
-StarUML 화면에서 만들 수 없는 조합(예: 패키지 바로 아래의 속성)은 거부한다.
-
-delete 는 그 요소에 걸린 관계와 그 요소를 그린 상자와 선도 함께 지운다. 같은 경로에 모델 요소와
-다이어그램이 함께 있으면(패키지와 같은 이름의 다이어그램) 거부하고 guid 를 알려 준다.
-
-클래스 다이어그램은 "class_diagram" 한 번으로 통째로 만든다. 클래스와 관계는 먼저 모델에
-만들어 두고(create), 다이어그램은 그것을 참조해 상자와 선을 놓는다. 클래스를 새로 만들지 않는다.
-
-    {"op": "class_diagram", "in": "Library", "name": "대출 처리",
-     "elements": ["@c1", "Library::Catalog", "Library::Book"]}
-
-  elements   그릴 요소. 클래스, 인터페이스, 열거형, 액터, 패키지. 자리는 자동으로 잡는다
-             (부모와 쓰는 쪽이 위). 자리를 직접 정하려면 elements 대신 "rows" 를 쓴다.
-             "rows": [["@base"], ["@c1", "Library::Book"]]  위에서 아래로 줄, 줄 안은 왼쪽부터.
-  relations  생략하면 그린 요소들 사이의 일반화, 실체화, 의존, 연관을 모델에서 찾아 모두 그린다.
-             일부만 그리려면 관계를 가리키는 목록을, 선 없이 그리려면 [] 를 준다.
-  members    false 면 속성 칸과 연산 칸을 숨기고 이름만 그린다. 기본은 true.
-  hide_empty true 면 내용이 없는 칸을 숨긴다. 기본은 false(StarUML 처럼 빈 칸도 그린다).
-             숨긴 칸은 나중에 속성을 추가해도 그림에 나오지 않는다.
-
-유스케이스 다이어그램("usecase_diagram")도 같은 방식이고, 액티비티 다이어그램("activity")은 노드와 화살표까지
-한 번에 만든다. 둘의 항목은 references/edit-format.md 에 있다.
-
-    {"op": "usecase_diagram", "in": "Library", "name": "대출 업무", "boundary": "도서관 시스템",
-     "elements": ["Library::Clerk", "Library::도서 대출"]}
-    {"op": "activity", "in": "Library", "name": "대출 절차",
-     "nodes": [{"as": "s", "kind": "initial"}, {"as": "a", "name": "대출 신청"}, {"as": "e", "kind": "final"}],
-     "flows": [{"from": "s", "to": "a"}, {"from": "a", "to": "e"}]}
-
-시퀀스 다이어그램은 "sequence" 한 번으로 통째로 만든다. 객체 상자, 생명선, 화살표,
-번호 라벨까지 함께 만들어지므로 StarUML 에서 열면 바로 그림으로 보인다.
-
-    {"op": "sequence", "in": "Library", "name": "도서 대출",
-     "objects": [
-       {"as": "who", "class": "Library::Librarian"},
-       {"as": "svc", "class": "Library::LoanService"},
-       {"as": "pay", "name": "결제 서버"}
-     ],
-     "messages": [
-       {"from": "who", "to": "svc", "name": "대출 요청", "kind": "send"},
-       {"from": "svc", "to": "svc", "name": "대출 가능 여부 확인"},
-       {"from": "svc", "to": "who", "name": "대출 결과", "kind": "return"}
-     ],
-     "fragments": [
-       {"kind": "alt", "from": 2, "to": 3,
-        "operands": [{"guard": "대출 가능", "to": 2}, {"guard": "한도 초과"}]}
-     ]}
-
-  objects    가로 순서대로 적는다. "class" 는 모델에 있는 클래스나 액터, "name" 은 객체 이름이다.
-             둘 중 하나는 있어야 한다. 모델에 없는 참여자(외부 시스템 등)는 "name" 만 준다.
-  messages   위에서 아래 순서대로 적는다. 이 순서가 곧 번호다.
-             kind 는 call(기본, 활성 막대 표시) | send | return(점선) | create | destroy.
-             from 과 to 가 같으면 자기 호출이다. call 에는 "operation" 으로 실제 연산을 연결할 수 있다.
-             그 밖에 "arguments", "return", "iteration", "branch", "stereotype".
-  fragments  alt, opt, loop 같은 묶음 상자. from, to 는 1부터 세는 메시지 번호다.
-             칸이 하나면 operands 대신 "guard" 만 적는다.
-
-기존 시퀀스를 고칠 때는 sequences 로 되읽은 내용을 손본 뒤, 옛 것을 지우고 다시 만든다.
-
-    {"op": "delete", "target": "guid:..."}     sequences 출력의 "set" 값
-    {"op": "sequence", ...}
+편집 파일(JSON)의 형식과 op 마다 받는 항목은 references/edit-format.md 에 있다(SKILL.md 와 같은 폴더).
+op 가 읽지 않는 항목(오타 등)이 있으면 그 편집을 거부한다. 되읽기 결과에만 있는 delete, set, not_read,
+class_name 과 "_" 로 시작하는 메모 항목은 받아서 버린다.
 """
 from __future__ import annotations
 
 import argparse
 import importlib.util
 import json
+import os
 import sys
 from collections import Counter
 from pathlib import Path
@@ -162,8 +82,16 @@ def apply_edits(document, edits: list[dict]) -> list[str]:
         return out
 
     for number, edit in enumerate(edits, 1):
+        if not isinstance(edit, dict):
+            raise DocError(f"{number}번째 편집이 {{...}} 형태가 아닙니다 (받은 것: {type(edit).__name__}).")
+        edit = _track(edit)
         op = edit.get("op")
         try:
+            for key in LIST_KEYS:
+                if key in edit and edit[key] is not None and not isinstance(edit[key], list) \
+                        and not (key == "relations" and edit[key] is False):
+                    raise DocError(f"{key} 는 목록([...])이어야 합니다 (받은 것: {type(edit[key]).__name__} "
+                                   f"{json.dumps(edit[key], ensure_ascii=False)[:40]}).")
             if op == "create":
                 attrs = dict(edit.get("attrs") or {})
                 if "name" in edit:
@@ -225,12 +153,13 @@ def apply_edits(document, edits: list[dict]) -> list[str]:
                 if document.last_delete_also:
                     listed = ", ".join(f"{kind} {n}" for kind, n in sorted(document.last_delete_also.items()))
                     log.append(f"  함께 지움(이 요소에 걸린 관계와 이 요소를 그린 그림): {listed}")
+                log.extend(_cut_notes(document, getattr(document, "last_delete_cut", [])))
             elif op in ("sequence", "sequence_role"):
                 owner = resolve(edit["in"])
                 made = _load("staruml5_seq").build_sequence(
                     document, owner, edit["name"], edit.get("objects") or [],
                     edit.get("messages") or [], edit.get("fragments"), resolve=resolve,
-                    roles=op == "sequence_role" or bool(edit.get("roles")),
+                    roles=bool(edit.get("roles")) or op == "sequence_role",
                 )
                 if edit.get("as"):
                     aliases[edit["as"]] = made
@@ -331,12 +260,101 @@ def apply_edits(document, edits: list[dict]) -> list[str]:
                                f"(create, set, delete, class_diagram, component_diagram, deployment_diagram, "
                                f"usecase_diagram, sequence, sequence_role, collaboration, collaboration_role, activity, statechart, "
                                f"composite_structure 중 하나)")
+            unused = _unused(edit)
+            if unused:
+                raise DocError("쓰이지 않은 항목이 있습니다: " + ", ".join(unused[:8])
+                               + ". 이름이 틀렸거나(예: attrs 를 attr 로) 이 op 가 받지 않는 항목입니다. "
+                               "references/edit-format.md 에서 이 op 의 항목을 확인합니다.")
         except KeyError as exc:
             raise DocError(f"{number}번째 편집에 {exc} 항목이 없습니다.") from None
         except DocError as exc:
             raise DocError(f"{number}번째 편집({op}): {exc}") from None
     log.extend(_hidden_member_notes(document, existed, grew))
     return log
+
+
+class _Seen(dict):
+    """편집 항목 중 도구가 실제로 읽은 키를 기록하는 dict. 오타 난 키가 조용히 무시되지 않게 한다."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.read: set = set()
+
+    def get(self, key, default=None):
+        self.read.add(key)
+        return super().get(key, default)
+
+    def __getitem__(self, key):
+        self.read.add(key)
+        return super().__getitem__(key)
+
+    def __contains__(self, key):
+        self.read.add(key)
+        return super().__contains__(key)
+
+
+# 목록이어야 하는 항목. 문자열 하나를 주면 글자 하나씩 도는 엉뚱한 오류가 나므로 먼저 막는다.
+LIST_KEYS = ("elements", "rows", "relations", "objects", "messages", "fragments", "nodes", "flows", "lanes",
+             "states", "transitions", "links", "parts", "ports", "connectors", "columns", "right")
+FREE_FORM = {"attrs", "refs"}            # 속성 이름을 사용자가 정하는 칸. 안의 키는 검사하지 않는다.
+# 되읽기 결과에만 있는 키. 되읽은 것을 그대로 넘겨도 되게 받아서 버린다. "_" 로 시작하는 키는 메모로 본다.
+READBACK_ONLY = {"class_name", "not_read", "delete", "set"}
+
+
+def _track(value, key=None):
+    if key in FREE_FORM:
+        return value
+    if isinstance(value, dict):
+        return _Seen({k: _track(v, k) for k, v in value.items()})
+    if isinstance(value, list):
+        return [_track(v, key) for v in value]
+    return value
+
+
+def _unused(value, path: str = "") -> list[str]:
+    found = []
+    if isinstance(value, _Seen):
+        for key, item in dict.items(value):
+            where = f"{path}.{key}" if path else str(key)
+            if key in READBACK_ONLY or key in FREE_FORM or str(key).startswith("_"):
+                continue
+            if key not in value.read:
+                found.append(where)
+            else:
+                found += _unused(item, where)
+    elif isinstance(value, list):
+        for number, item in enumerate(value, 1):
+            found += _unused(item, f"{path}[{number}]")
+    return found
+
+
+def _cut_notes(document, cut: list) -> list[str]:
+    """지운 요소를 가리키던 참조가 끊긴 요소(남아 있는 것)와, 그것이 그려진 다이어그램을 알린다.
+
+    예: 클래스를 지우면 시퀀스와 협력의 객체는 클래스를 잃어 이름 없는 상자가 되고, 그 클래스의 연산을
+    부르던 메시지는 연산 연결을 잃는다. 알리지 않으면 그림이 깨진 것을 모른 채 끝난다.
+    """
+    if not cut:
+        return []
+    kinds: dict[str, int] = {}
+    diagrams: set[str] = set()
+    for element, name in cut:
+        key = f"{element.type.removeprefix('UML')}의 {name}"
+        kinds[key] = kinds.get(key, 0) + 1
+        for holder in (element, element.parent):
+            for ref in (holder.cols.get("Views", []) if holder is not None else []):
+                view = document.index.get(ref.guid)
+                while view is not None and not view.type.endswith("Diagram"):
+                    view = view.parent
+                if view is not None:
+                    diagrams.add(view.name)
+    listed = ", ".join(f"{k} {n}개" for k, n in sorted(kinds.items()))
+    notes = [f"  알림: 지운 요소를 가리키던 참조가 끊겼습니다: {listed}."]
+    if diagrams:
+        notes.append("  이 다이어그램에서 이름 없는 상자나 연산이 끊긴 메시지로 보입니다: "
+                     + ", ".join(f"'{d}'" for d in sorted(diagrams))
+                     + ". 다시 그리거나 다른 요소를 가리키게 고칩니다.")
+    return notes
 
 
 # 클래스 안에 새로 생기면 상자의 어느 칸에 그려지는가: {종류: (칸, 칸의 이름)}
@@ -390,21 +408,35 @@ def cmd_apply(args) -> int:
         raise DocError(f"결과 파일이 이미 있습니다: {target} (덮어쓰려면 --force)")
 
     data = json.loads(Path(args.edits).read_text(encoding="utf-8"))
+    if isinstance(data, dict) and "edits" not in data:
+        if "op" not in data:
+            raise DocError('편집 파일은 {"edits": [...]} 이나 편집의 목록 [...] 이어야 합니다.')
+        data = [data]                       # 편집 하나만 쓴 파일도 받는다
     edits = data["edits"] if isinstance(data, dict) else data
+    if not isinstance(edits, list):
+        raise DocError('"edits" 는 편집의 목록 [...] 이어야 합니다.')
 
     document = doc_mod.Document.load(source)
     before = sum(1 for _ in document.elements())
     log = apply_edits(document, edits)
-    document.save(target, overwrite=True)
-
-    errors = validate_file(target)
-    # 다시 읽어서 한 번 더 썼을 때 같은 내용이 나오는지도 본다.
-    again = doc_mod.Document.load(target)
-    if (again.bom + again.to_text().encode("utf-8")) != target.read_bytes():
-        errors.append("다시 읽어 쓴 결과가 저장한 내용과 다름")
+    # 임시 파일에 쓰고 검사를 통과하면 그때 결과 이름으로 바꾼다. --force 로 덮어쓸 때 검사에 실패해도
+    # 원래 있던 결과 파일은 그대로 남는다.
+    staged = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+    document.save(staged, overwrite=True)
+    try:
+        errors = validate_file(staged)
+        # 다시 읽어서 한 번 더 썼을 때 같은 내용이 나오는지도 본다.
+        again = doc_mod.Document.load(staged)
+        if (again.bom + again.to_text().encode("utf-8")) != staged.read_bytes():
+            errors.append("다시 읽어 쓴 결과가 저장한 내용과 다름")
+        if not errors:
+            os.replace(staged, target)
+    finally:
+        if staged.exists():
+            staged.unlink()
     if errors:
-        target.unlink()
-        print(f"실패: 형식 검사에서 문제 {len(errors)}건. 결과 파일을 남기지 않았습니다.")
+        print(f"실패: 형식 검사에서 문제 {len(errors)}건. 결과 파일을 쓰지 않았습니다"
+              + (" (원래 있던 결과 파일은 그대로입니다)." if target.exists() else "."))
         for error in errors[:20]:
             print("  ", error)
         return 1
@@ -459,10 +491,16 @@ def cmd_new(args) -> int:
     project = document.roots[0][1]
     for name in [n.strip() for n in (args.packages or "").split(",") if n.strip()]:
         document.create("UMLPackage", project, attrs={"Name": name})
-    document.save(target, overwrite=True)
-    errors = validate_file(target)
+    staged = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+    document.save(staged, overwrite=True)
+    try:
+        errors = validate_file(staged)
+        if not errors:
+            os.replace(staged, target)
+    finally:
+        if staged.exists():
+            staged.unlink()
     if errors:
-        target.unlink()
         raise DocError("형식 검사 실패: " + "; ".join(errors[:5]))
     print(f"빈 프로젝트를 만들었습니다: {target} (요소 {len(document.index)}개, 형식 검사 통과)")
     return 0

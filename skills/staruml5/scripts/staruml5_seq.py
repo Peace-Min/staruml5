@@ -224,7 +224,8 @@ def _plan_fragments(fragments: list[dict], message_count: int) -> list[dict]:
                     raise DocError(f"{where}의 {k + 1}번째 칸 to 는 {start} 이상 {last - 1} 이하여야 합니다.")
             parts.append({"first": start, "last": end, "guard": operand.get("guard", "")})
             start = end + 1
-        plans.append({"kind": kind, "name": spec.get("name", ""), "first": first, "last": last, "parts": parts})
+        plans.append({"kind": kind, "name": spec.get("name", ""), "first": first, "last": last, "parts": parts,
+                      "doc": spec.get("doc", "")})
     for i, f in enumerate(plans):
         f["depth"] = 0
         for j, g in enumerate(plans):
@@ -275,7 +276,7 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
             stereotype = classifier.attrs.get("StereotypeName", "") if classifier is not None else ""
         label = participant_label(spec.get("name", ""), classifier.name if classifier is not None else None, roles)
         plan_objects.append({"alias": alias, "name": spec.get("name", ""), "classifier": classifier,
-                             "stereotype": stereotype, "label": label})
+                             "stereotype": stereotype, "label": label, "doc": spec.get("doc", "")})
     order = {p["alias"]: i for i, p in enumerate(plan_objects)}
 
     plan_messages = []
@@ -360,7 +361,8 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
         # 묶음 상자는 객체와 화살표보다 먼저 둔다. StarUML 도 이 순서로 저장하고, 그래야 뒤에 그려진다.
         for number, f in enumerate(sorted(plan_fragments, key=lambda f: f["depth"]), 1):
             fragment = create("UMLCombinedFragment", interaction,
-                              attrs={"Name": f["name"], "InteractionOperator": "iok" + f["kind"].capitalize()})
+                              attrs={"Name": f["name"], "InteractionOperator": "iok" + f["kind"].capitalize(),
+                                     **({"Documentation": f["doc"]} if f.get("doc") else {})})
             left, right = box_left + 10 * f["depth"], box_right - 10 * f["depth"]
             box_attrs = {"LineColor": LINE_COLOR, "FillColor": FILL_COLOR, "Left": left, "Width": right - left}
             frame = create("UMLCombinedFragmentView", diagram_view, "OwnedViews", attrs={
@@ -387,6 +389,8 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
         lifelines, instances = [], []
         for p, width, center in zip(plan_objects, widths, centers):
             attrs = {"Name": p["name"], "StereotypeName": p["stereotype"]}
+            if p.get("doc"):
+                attrs["Documentation"] = p["doc"]
             refs = {kinds_["classifier"]: p["classifier"]} if p["classifier"] is not None else {}
             instance = create(kinds_["participant"], instance_set, attrs=attrs, refs=refs)
             box = create(kinds_["box"], diagram_view, "OwnedViews", attrs={
@@ -409,6 +413,7 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
                 "Name": m["name"], "Arguments": spec.get("arguments", ""), "Return": spec.get("return", ""),
                 "Iteration": spec.get("iteration", ""), "Branch": spec.get("branch", ""),
                 "StereotypeName": spec.get("stereotype", ""),
+                **({"Documentation": spec["doc"]} if spec.get("doc") else {}),
             }, refs={"Sender": instances[m["from"]], "Receiver": instances[m["to"]]})
             create(ACTIONS[kind], stimulus, "Action",
                    refs={"Operation": m["operation"]} if m["operation"] is not None else None)
@@ -460,6 +465,44 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
     return instance_set
 
 
+PARTICIPANT_SLOTS = ('Views', 'SendingStimuli', 'ReceivingStimuli', 'LinkEnds', 'Associations', 'SenderClientMessages', 'ReceiverClientMessages', 'AssociationEndRoles', 'Slots', 'AvailableContents', 'AvailableFeatures', 'Messages1', 'Messages2', 'Activators', 'Predecessors', 'Successors')
+MESSAGE_ATTRS = ("Arguments", "Return", "Iteration", "Branch", "InteractionOperator")
+
+
+# 묶음을 지우면 함께 사라지는 모델 요소 중 사람이 알아볼 것(동작, 링크 끝 같은 부속은 세지 않는다)
+SET_PARTS = {"UMLObject": "객체", "UMLClassifierRole": "역할", "UMLStimulus": "메시지", "UMLMessage": "메시지",
+             "UMLLink": "링크", "UMLAssociationRole": "링크", "UMLCombinedFragment": "묶음"}
+
+
+def set_losses(document, holder, diagram) -> dict:
+    """묶음(holder)을 지우고 이 그림만 다시 만들 때 되돌릴 수 없는 것. not_read 에 붙인다.
+
+    StarUML 에서 그림의 Delete 는 상자만 지우므로, 그림에 없는 객체와 메시지가 묶음에 남아 있는 일이 흔하다.
+    묶음을 지우면 그것들과, 같은 묶음에 든 다른 다이어그램도 함께 지워진다.
+    """
+    inside = {e.guid for e in diagram.walk()}
+    here = {e.refs["Model"].guid for e in document.elements() if e.guid in inside and "Model" in e.refs}
+    counts: dict = {}
+    for element in holder.walk():
+        word = SET_PARTS.get(element.type)
+        if word and element.guid not in here:
+            counts[word] = counts.get(word, 0) + 1
+    found = {f"그림에 없는 {word}(함께 지워짐)": n for word, n in counts.items()}
+    others = [e.name for e in holder.walk() if e.type.endswith("Diagram") and e is not diagram]
+    if others:
+        found["같은 묶음의 다른 다이어그램(함께 지워짐)"] = others
+    return found
+
+
+def _keep_doc(entry: dict, element, label: str, refs=(), slots=()) -> list[str]:
+    """설명은 entry 에 담고(스테레오타입은 호출한 쪽이 따로 정한다), 다시 만들면 잃을 값의 이름을 돌려준다."""
+    found: dict = {}
+    lost = sys.modules["staruml5_doc"].carry(found, element, label, attrs=MESSAGE_ATTRS, slots=slots, refs=refs)
+    if found.get("doc"):
+        entry["doc"] = found["doc"]
+    return lost
+
+
 def describe_sequences(document) -> list[dict]:
     """파일에 있는 시퀀스 다이어그램을 build_sequence 가 받는 형태로 되읽는다.
 
@@ -477,7 +520,7 @@ def describe_sequences(document) -> list[dict]:
                 view = diagram.owned.get("DiagramView")
                 if diagram.type != kinds_["diagram"] or view is None:
                     continue
-                aliases, objects = {}, []
+                aliases, objects, lost = {}, [], []
                 for box in view.cols.get("OwnedViews", []):
                     if box.type != kinds_["box"] or "Model" not in box.refs:
                         continue
@@ -494,6 +537,8 @@ def describe_sequences(document) -> list[dict]:
                     stereotype = instance.attrs.get("StereotypeName", "")
                     if classifier is None or stereotype != classifier.attrs.get("StereotypeName", ""):
                         entry["stereotype"] = stereotype
+                    lost += _keep_doc(entry, instance, instance.name or entry.get("class_name", entry["as"]),
+                                      refs=("Classifier", "Base"), slots=PARTICIPANT_SLOTS)
                     objects.append(entry)
                 kinds = {v: k for k, v in ACTIONS.items()}
                 msgs, skipped = [], 0
@@ -512,6 +557,9 @@ def describe_sequences(document) -> list[dict]:
                             entry[key] = stimulus.attrs[attr]
                     if "Operation" in action.refs:
                         entry["operation"] = f"guid:{action.refs['Operation'].guid}"
+                    lost += _keep_doc(entry, stimulus, stimulus.name, slots=("Views", "Action"),
+                                      refs=("Sender", "Receiver", "Activator"))
+                    lost += _keep_doc({}, action, f"{stimulus.name} 동작", refs=("Operation", "Signal"))
                     entry["_y"] = next(
                         (int(a.attrs["Points"].split(";")[0].split(",")[1])
                          for a in view.cols.get("OwnedViews", [])
@@ -536,6 +584,8 @@ def describe_sequences(document) -> list[dict]:
                              "from": inside[0], "to": inside[-1]}
                     if fragment.name:
                         entry["name"] = fragment.name
+                    lost += _keep_doc(entry, fragment, fragment.name or entry["kind"],
+                                      slots=("Views", "Operands"))
                     operands = []
                     for k, pane in enumerate(panes):
                         operand = document.index.get(pane.refs["Model"].guid) if "Model" in pane.refs else None
@@ -558,6 +608,8 @@ def describe_sequences(document) -> list[dict]:
                     "name": diagram.name, "objects": objects, "messages": msgs, "fragments": frags,
                     "not_read": {"messages": skipped, "fragments": unread_frags,
                                  "other_views": sum(1 for v in view.cols.get("OwnedViews", []) if v.type not in (
-                                     kinds_["box"], kinds_["arrow"], "UMLCombinedFragmentView"))},
+                                     kinds_["box"], kinds_["arrow"], "UMLCombinedFragmentView")),
+                                 **({"attributes": lost} if lost else {}),
+                                 **set_losses(document, instance_set, diagram)},
                 })
     return result

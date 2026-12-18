@@ -201,6 +201,8 @@ def build_statechart(document, owner, name: str, states: list[dict], transitions
                 attrs["GuardCondition"] = spec["guard"]
             if spec.get("stereotype"):
                 attrs["StereotypeName"] = spec["stereotype"]
+            if spec.get("doc"):
+                attrs["Documentation"] = spec["doc"]
             transition = create("UMLTransition", machine, "Transitions", attrs=attrs,
                                 refs={"Source": models[a], "Target": models[b]}, force=True)
             for effect in _names(spec.get("effect")):
@@ -292,7 +294,8 @@ def describe_statecharts(document) -> list[dict]:
         view = diagram.owned.get("DiagramView")
         views = list(view.cols.get("OwnedViews", [])) if view is not None else []
         model = lambda v: document.index.get(v.refs["Model"].guid) if "Model" in v.refs else None
-        states, transitions, unread, alias = [], [], defaultdict(int), {}
+        states, transitions, unread, alias, lost = [], [], defaultdict(int), {}, []
+        carry = sys.modules["staruml5_doc"].carry
         for v in sorted((v for v in views if "Head" not in v.refs), key=lambda v: (act._rect(v)[1], act._rect(v)[0])):
             m = model(v)
             kind = kind_of.get((m.type, m.attrs.get("PseudostateKind"))) if m is not None else None
@@ -309,6 +312,12 @@ def describe_statecharts(document) -> list[dict]:
                         one[word] = found if len(found) > 1 else found[0]
             if kind == "state" and m.cols.get("Subvertices"):
                 unread["상태 안의 하위 상태"] += len(m.cols["Subvertices"])
+            lost += carry(one, m, m.name or kind, attrs=("PseudostateKind",),
+                          slots=("Incomings", "Outgoings", "Views", "Subvertices", "EntryActions", "DoActivities",
+                                 "ExitActions"))
+            for word, slot, _ in ACTION_SLOTS:
+                for action in m.cols.get(slot, []):
+                    lost += carry({}, action, f"{m.name} {word}/{action.name}")
             states.append(one)
         for v in (v for v in views if "Head" in v.refs):
             m = model(v)
@@ -331,10 +340,19 @@ def describe_statecharts(document) -> list[dict]:
                 one["effect"] = effects if len(effects) > 1 else effects[0]
             if m.name:
                 one["name"] = m.name
+            label = f"{tail} -> {head}"
+            lost += carry(one, m, label, attrs=("GuardCondition",), slots=("Views", "Triggers", "Effects"),
+                          refs=("Source", "Target"))
+            for part in triggers + m.cols.get("Effects", []):
+                lost += carry({}, part, f"{label} {part.name}")
+            if len({t.type for t in triggers}) > 1:
+                unread["사건 종류가 섞인 전이"] += 1
             transitions.append(one)
-        result.append({
-            "delete": {"op": "delete", "target": f"guid:{diagram.guid}", "with_contents": True},
-            "in": f"guid:{diagram.parent.guid}", "name": diagram.name,
-            "states": states, "transitions": transitions, "not_read": dict(unread),
-        })
+        top = {"delete": {"op": "delete", "target": f"guid:{diagram.guid}", "with_contents": True},
+               "in": f"guid:{diagram.parent.guid}", "name": diagram.name}
+        lost += carry(top, diagram, diagram.name, slots=("DiagramView",))
+        if lost:
+            unread["attributes"] = lost
+        unread.update(act.rebuild_losses(document, diagram))
+        result.append({**top, "states": states, "transitions": transitions, "not_read": dict(unread)})
     return result

@@ -147,7 +147,8 @@ def build_collaboration(document, owner, name: str, objects: list[dict], message
             stereotype = classifier.attrs.get("StereotypeName", "") if classifier is not None else ""
         label = participant_label(spec.get("name", ""), classifier.name if classifier is not None else None, roles)
         order[alias] = len(plan)
-        plan.append({"name": spec.get("name", ""), "classifier": classifier, "stereotype": stereotype, "label": label})
+        plan.append({"name": spec.get("name", ""), "classifier": classifier, "stereotype": stereotype, "label": label,
+                     "doc": spec.get("doc", "")})
 
     pairs: dict[tuple[int, int], int] = {}             # 정렬한 (작은 번호, 큰 번호) -> 연결선 번호
     link_list: list[tuple[int, int]] = []
@@ -284,6 +285,8 @@ def build_collaboration(document, owner, name: str, objects: list[dict], message
         participants, shapes = [], []
         for p, (l, t, r, b) in zip(plan, boxes):
             attrs = {"Name": p["name"], "StereotypeName": p["stereotype"]}
+            if p.get("doc"):
+                attrs["Documentation"] = p["doc"]
             refs = {kinds_["classifier"]: p["classifier"]} if p["classifier"] is not None else {}
             model = create(kinds_["participant"], instance_set, attrs=attrs, refs=refs)
             shape = create(kinds_["box"], view, "OwnedViews",
@@ -338,6 +341,7 @@ def build_collaboration(document, owner, name: str, objects: list[dict], message
                 "Name": m["name"], "Arguments": spec.get("arguments", ""), "Return": spec.get("return", ""),
                 "Iteration": spec.get("iteration", ""), "Branch": spec.get("branch", ""),
                 "StereotypeName": spec.get("stereotype", ""),
+                **({"Documentation": spec["doc"]} if spec.get("doc") else {}),
             }, refs={"Sender": participants[m["from"]], "Receiver": participants[m["to"]],
                      kinds_["via"]: link_models[m["link"]]})
             create(ACTIONS[kind], message, "Action",
@@ -361,6 +365,19 @@ def build_collaboration(document, owner, name: str, objects: list[dict], message
 
 # --------------------------------------------------------------------------- 되읽기
 
+PARTICIPANT_SLOTS = ('Views', 'SendingStimuli', 'ReceivingStimuli', 'LinkEnds', 'Associations', 'SenderClientMessages', 'ReceiverClientMessages', 'AssociationEndRoles', 'Slots', 'AvailableContents', 'AvailableFeatures', 'Messages1', 'Messages2', 'Activators', 'Predecessors', 'Successors')
+MESSAGE_ATTRS = ("Arguments", "Return", "Iteration", "Branch")
+
+
+def _keep_doc(entry: dict, element, label: str, refs=(), slots=()) -> list[str]:
+    """설명은 entry 에 담고(스테레오타입은 호출한 쪽이 따로 정한다), 다시 만들면 잃을 값의 이름을 돌려준다."""
+    found: dict = {}
+    lost = sys.modules["staruml5_doc"].carry(found, element, label, attrs=MESSAGE_ATTRS, slots=slots, refs=refs)
+    if found.get("doc"):
+        entry["doc"] = found["doc"]
+    return lost
+
+
 def describe_collaborations(document) -> list[dict]:
     """파일에 있는 협력 다이어그램을 collaboration 편집과 같은 형식으로 되읽는다."""
     kinds_of = {v: k for k, v in ACTIONS.items()}
@@ -375,7 +392,7 @@ def describe_collaborations(document) -> list[dict]:
                 view = diagram.owned.get("DiagramView")
                 if diagram.type != kinds_["diagram"] or view is None:
                     continue
-                aliases, objects, unread = {}, [], defaultdict(int)
+                aliases, objects, unread, lost = {}, [], defaultdict(int), []
                 shown = set()
                 for box in view.cols.get("OwnedViews", []):
                     if box.type != kinds_["box"] or "Model" not in box.refs:
@@ -393,6 +410,8 @@ def describe_collaborations(document) -> list[dict]:
                     if model.attrs.get("StereotypeName", "") != (classifier.attrs.get("StereotypeName", "")
                                                                  if classifier is not None else ""):
                         one["stereotype"] = model.attrs.get("StereotypeName", "")
+                    lost += _keep_doc(one, model, model.name or one.get("class_name", one["as"]),
+                                      refs=("Classifier", "Base"), slots=PARTICIPANT_SLOTS)
                     objects.append(one)
                 for v in view.cols.get("OwnedViews", []):
                     if v.type == kinds_["arrow"] and "Model" in v.refs:
@@ -415,6 +434,10 @@ def describe_collaborations(document) -> list[dict]:
                             one[key] = message.attrs[attr]
                     if "Operation" in action.refs:
                         one["operation"] = f"guid:{action.refs['Operation'].guid}"
+                    lost += _keep_doc(one, message, message.name, slots=("Views", "Action"),
+                                      refs=("Sender", "Receiver", "Activator", "CommunicationLink",
+                                            "CommunicationConnection"))
+                    lost += _keep_doc({}, action, f"{message.name} 동작", refs=("Operation", "Signal"))
                     msgs.append(one)
                 talk = {tuple(sorted((m["from"], m["to"]))) for m in msgs}
                 links = []
@@ -432,6 +455,9 @@ def describe_collaborations(document) -> list[dict]:
                          if v.type not in (kinds_["box"], kinds_["arrow"], kinds_["link_view"])]
                 if other:
                     unread["other_views"] += len(other)
+                if lost:
+                    unread["attributes"] = lost
+                unread.update(sys.modules["staruml5_seq"].set_losses(document, owner_set, diagram))
                 result.append({
                     "op": "collaboration_role" if roles else "collaboration",
                     "set": f"guid:{owner_set.guid}", "in": document.qualified_name(owner_set.parent),

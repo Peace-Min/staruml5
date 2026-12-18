@@ -11,6 +11,9 @@ description: 구세대 StarUML 5.0의 프로젝트 파일(.uml, XPD 형식)을 �
 아래에서 `<스킬경로>`는 이 `SKILL.md`가 있는 폴더다. 예시의 `Library`는 예시 파일의 패키지 이름이다.
 실제 경로는 파일마다 다르므로 읽기 결과에서 찾아 쓴다.
 
+사용자가 StarUML이라고 말하지 않고 `.uml` 파일만 주면 앞부분을 본다. `<XPD:PROJECT`가 있으면 StarUML 5.0
+파일이라 이 스킬을 쓴다. `<uml:Model`이나 `xmi:`로 시작하면 Eclipse UML2나 Papyrus 파일이라 쓰지 않는다.
+
 ## 지켜야 할 원칙
 
 - **`.uml` 파일의 XML을 직접 쓰거나 고치지 않는다.** 요소 하나에도 양쪽 참조와 개수 항목이 따라붙어서
@@ -38,10 +41,11 @@ description: 구세대 StarUML 5.0의 프로젝트 파일(.uml, XPD 형식)을 �
 1. 사용자가 위치를 말했으면 그곳이다.
 2. 말하지 않았으면 파일의 기존 관례를 따른다. 같은 종류의 요소가 한 패키지에 모여 있으면 그 패키지에,
    기능별로 나뉘어 있으면 가장 가까운 요소(부모 클래스, 함께 쓰이는 클래스)가 있는 패키지에 둔다.
-   다이어그램은 그 파일의 다른 다이어그램이 있는 곳(읽기 결과의 `위치:`에서 마지막 이름을 뺀 경로)에 둔다.
-   다이어그램을 종류별 패키지에 나눠 둔 파일에 그 종류의 패키지가 없으면, 가장 가까운 종류(협력은 시퀀스, 복합
-   구조와 컴포넌트와 배치는 클래스, 상태는 액티비티)의 패키지에 두고 알린다.
-3. 관례가 보이지 않거나 둘로 갈리면 한 번 묻는다.
+   다이어그램은 그 파일의 다른 다이어그램이 든 패키지에 둔다. 읽기 결과의 다이어그램 줄에 `패키지:`가 있으면
+   그 값을, 없으면 `위치:` 값을 편집의 `"in"`에 그대로 쓴다(`(최상위)`면 `""`). 액티비티, 상태, 시퀀스, 협력은
+   `위치:`가 그래프나 묶음 안이라 `패키지:`를 따로 적어 준다.
+3. 관례가 보이지 않거나 둘로 갈리면 한 번 묻는다. 다이어그램이 종류마다 다른 패키지에 있는데 새 종류의 자리가
+   정해지지 않은 경우도 여기에 든다.
 
 새 패키지는 사용자가 요청했거나 구조를 맡겼을 때만 만든다.
 
@@ -73,8 +77,8 @@ python "<스킬경로>/scripts/staruml5_edit.py" new 새모델.uml --title Libra
 
 2. **편집 파일을 쓴다.** 형식은 아래 "편집 형식"과 `references/edit-format.md`.
 
-3. **적용한다.** 적용 뒤 형식 검사를 자동으로 하고, 실패하면 결과 파일을 남기지 않고 몇 번째 편집이
-   왜 틀렸는지 알려 준다.
+3. **적용한다.** 적용 뒤 형식 검사를 자동으로 하고, 실패하면 결과 파일을 쓰지 않고 몇 번째 편집이
+   왜 틀렸는지 알려 준다. op가 읽지 않는 항목(`attrs`를 `attr`로 쓴 오타 등)이 있어도 그 편집을 거부한다.
 
    ```
    python "<스킬경로>/scripts/staruml5_edit.py" apply 모델.uml 편집.json -o 모델_결과.uml
@@ -161,61 +165,14 @@ StarUML 5.0의 다이어그램 11종을 모두 만든다.
   그림도 따라 바뀌고 메시지를 연산에 걸 수 있다. 모델에 없는 참여자(외부 시스템, 아직 설계하지 않은 것)는
   사용자가 모델에 넣기를 원하면 `create`로 먼저 만들고, 그림에만 필요하면 `"name"`만 준다. 어느 쪽인지
   모르겠으면 이름만 쓰고 그렇게 했다고 알린다.
-- 나머지 종류는 아래 예시와 `references/edit-format.md`의 해당 절을 본다.
+- 나머지 종류는 아래 안내와 `references/edit-format.md`의 해당 절을 본다.
 - 모르는 종류는 `python "<스킬경로>/scripts/staruml5_edit.py" types`와 `describe UMLClass`로 본다.
 - 전체 설명은 `references/edit-format.md`에 있다.
 
-유스케이스 다이어그램은 액터, 유스케이스, 관계를 만든 뒤 가리킨다. 액티비티 다이어그램은 노드와 화살표를 한 번에
-적는다.
-
-```json
-{"edits": [
-  {"op": "create", "as": "who", "type": "UMLActor", "in": "Library", "name": "Clerk"},
-  {"op": "create", "as": "lend", "type": "UMLUseCase", "in": "Library", "name": "도서 대출"},
-  {"op": "create", "as": "check", "type": "UMLUseCase", "in": "Library", "name": "회원 확인"},
-  {"op": "create", "as": "a", "type": "UMLAssociation", "in": "Library"},
-  {"op": "create", "type": "UMLAssociationEnd", "in": "@a", "refs": {"Participant": "@who"}},
-  {"op": "create", "type": "UMLAssociationEnd", "in": "@a", "refs": {"Participant": "@lend"}},
-  {"op": "create", "type": "UMLInclude", "in": "Library", "refs": {"Base": "@lend", "Addition": "@check"}},
-  {"op": "usecase_diagram", "in": "Library", "name": "대출 업무", "boundary": "도서관 시스템",
-   "elements": ["@who", "@lend", "@check"]},
-
-  {"op": "activity", "in": "Library", "name": "대출 절차",
-   "lanes": [{"as": "m", "name": "회원"}, {"as": "s", "name": "대출 시스템"}],
-   "nodes": [
-     {"as": "start", "kind": "initial", "lane": "m"},
-     {"as": "ask", "name": "대출 신청", "lane": "m"},
-     {"as": "ok", "kind": "decision", "lane": "s"},
-     {"as": "save", "name": "대출 기록 저장", "lane": "s"},
-     {"as": "end", "kind": "final", "lane": "m"}],
-   "flows": [
-     {"from": "start", "to": "ask"}, {"from": "ask", "to": "ok"},
-     {"from": "ok", "to": "save", "guard": "대출 가능"}, {"from": "ok", "to": "end", "guard": "연체 중"},
-     {"from": "save", "to": "end"}]}
-]}
-```
-
-상태 다이어그램과 협력 다이어그램은 이렇게 적는다. 협력은 시퀀스와 같은 `objects`, `messages`를 받는다.
-
-```json
-{"edits": [
-  {"op": "statechart", "in": "Library", "name": "대출 상태",
-   "states": [
-     {"as": "s0", "kind": "initial"},
-     {"as": "shelf", "name": "OnShelf"},
-     {"as": "loan", "name": "OnLoan", "entry": "recordDueDate"},
-     {"as": "end", "kind": "final"}],
-   "transitions": [
-     {"from": "s0", "to": "shelf"},
-     {"from": "shelf", "to": "loan", "trigger": "lend", "guard": "member ok"},
-     {"from": "loan", "to": "shelf", "trigger": "giveBack"},
-     {"from": "loan", "to": "end", "trigger": "after 90 days", "trigger_kind": "time"}]},
-
-  {"op": "collaboration", "in": "Library", "name": "대출 협력",
-   "objects": [{"as": "m", "class": "Library::Member", "name": "kim"}, {"as": "s", "class": "Library::LoanService"}],
-   "messages": [{"from": "m", "to": "s", "name": "lend"}, {"from": "s", "to": "m", "name": "true", "kind": "return"}]}
-]}
-```
+나머지 종류의 예시는 `references/edit-format.md`의 해당 절에 있다. 유스케이스, 컴포넌트, 배치, 복합 구조는 위의
+클래스처럼 요소와 관계를 `create`로 먼저 만든 뒤 가리키고, 액티비티(`nodes`, `flows`)와 상태(`states`,
+`transitions`)는 노드와 화살표를 한 번에 적는다. 협력은 시퀀스와 같은 `objects`, `messages`를 받는다.
+`assets/samples/library.edits.json`에 11종 모두의 편집이 들어 있다.
 
 ## 이미 있는 것을 고칠 때
 
@@ -229,13 +186,21 @@ StarUML 5.0의 다이어그램 11종을 모두 만든다.
 - **되읽기 명령으로 지금 그림을 편집 형식으로 받는다.** `sequences`, `collaborations`, `usecases`, `activities`,
   `statecharts`가 있다. `"delete"`가 함께 나오면 그것을 편집에 넣고(시퀀스와 협력은 `"set"`을 `delete`의
   `target`으로 쓴다), 나머지를 손봐서 같은 편집으로 다시 만든다. `"in"`은 나온 값을 그대로 쓴다(액티비티와 상태는
-  패키지가 아니라 노드를 담은 그래프나 상태 기계의 guid가 나온다). 클래스, 컴포넌트, 배치, 복합 구조는 되읽기
-  명령이 없다. 읽기 결과의 다이어그램 줄에 그려진 요소가 나오므로 그것으로 `elements`를 다시 적는다.
+  패키지가 아니라 노드를 담은 그래프나 상태 기계의 guid가 나온다). 되읽기에만 있는 `delete`, `set`, `not_read`,
+  `class_name`은 그대로 둬도 도구가 버린다. 설명(`doc`)과 스테레오타입도 되읽기에 담겨 다시 만들어도 남는다.
+  클래스, 컴포넌트, 배치, 복합 구조는 되읽기 명령이 없다. 읽기 결과의 다이어그램 줄에 그려진 요소가 나오므로
+  그것으로 `elements`를 다시 적는다.
+- **`not_read`가 비어 있지 않으면 다시 만들 때 사라지거나 바뀌는 것이 있다.** 메모와 글상자, 되읽지 못한 노드나
+  묶음, 그림에 없는 객체나 전이(StarUML에서 그림의 Delete는 상자만 지워서 모델에 남아 있던 것), 다른 그림에도
+  그려져 있어 하나 더 생길 요소, 설명과 스테레오타입 밖의 속성(`attributes`) 같은 것이다. 무엇이 어떻게 되는지
+  사용자에게 말하고 진행할지 묻는다.
 - **다이어그램을 지우면 그림만 사라진다.** 모델의 요소는 남는다(액티비티와 상태는 `"with_contents": true`를 주면
   그 그림에만 있던 노드, 화살표, 구획까지 지운다). 그 그림에만 그려져 있던 요소는 어느
   그림에도 없게 되므로, 지운 뒤 다시 읽어 `[다이어그램에 없음]`이 새로 붙은 것을 사용자에게 알린다.
 - **모델 요소를 `delete`하면 그 요소에 걸린 관계와 그 요소를 그린 상자도 함께 지워진다.** 그때 출력에
-  `함께 지움` 줄이 나온다. 사용자에게 전한다. 다이어그램을 지울 때는 이 줄이 나오지 않는다.
+  `함께 지움` 줄이 나온다. 사용자에게 전한다. 다이어그램을 지울 때는 이 줄이 나오지 않는다. 클래스를 지우면
+  그 클래스를 가리키던 시퀀스와 협력의 객체, 그 연산을 부르던 메시지는 남고 연결만 끊긴다. 그때 나오는 `알림:`
+  줄에 끊긴 개수와 다이어그램 이름이 있으니 전하고, 그 다이어그램을 다시 그릴지 묻는다.
 - **클래스의 속성이나 연산을 바꿨으면 그 클래스가 그려진 그림을 확인한다.** 칸을 숨긴 채 그려진 상자는 새
   속성을 보여 주지 않는다. 그때는 도구가 `알림:`을 낸다. `알림:`이 없으면 칸이 숨겨져 있지 않다는 뜻이고,
   상자의 크기는 StarUML이 열 때 내용에 맞게 넓힌다.

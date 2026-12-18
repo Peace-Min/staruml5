@@ -291,6 +291,148 @@ class CollaborationTests(Base):
         self.assertFalse(out.exists())
 
 
+class ReeditKeepsWordsTests(Base):
+    """되읽고 다시 만들어도 설명과 스테레오타입이 남고, 남길 수 없는 값은 not_read 에 이름이 나온다."""
+
+    def noted(self):
+        document = doc_mod.Document.load(LIBRARY)
+        marks = {}
+        for element in document.elements():
+            key = (element.type, element.name)
+            if key in {("UMLActionState", "대출 신청"), ("UMLTransition", "lend"), ("UMLPartition", "회원"),
+                       ("UMLStimulus", "lend"), ("UMLObject", "kim"), ("UMLCombinedFragment", "")} \
+                    or (element.type == "UMLCompositeState" and element.name == "OnLoan"):
+                element.attrs["Documentation"] = f"메모 {element.type}"
+                marks[element.type] = marks.get(element.type, 0) + 1
+        element = next(e for e in document.elements() if e.type == "UMLCompositeState" and e.name == "Overdue")
+        element.attrs["StereotypeName"] = "late"
+        source = self.dir / "noted.uml"
+        document.save(source, overwrite=True)
+        return source
+
+    @staticmethod
+    def again(one, op):
+        body = {k: v for k, v in one.items() if k not in ("delete", "set", "not_read", "roles")}
+        for entry in body.get("objects", []):
+            entry.pop("class_name", None)
+        return [one["delete"] if "delete" in one else {"op": "delete", "target": one["set"]}, {**body, "op": op}]
+
+    def docs(self, document, type_):
+        return sorted(e.attrs.get("Documentation", "") for e in self.of_type(document, type_)
+                      if e.attrs.get("Documentation"))
+
+    def test_activity_and_statechart_keep_documentation_and_stereotype(self):
+        source = self.noted()
+        document = doc_mod.Document.load(source)
+        act = next(a for a in _load("staruml5_activity").describe_activities(document) if a["name"] == "대출 절차")
+        state = next(s for s in _load("staruml5_state").describe_statecharts(document) if s["name"] == "대출 상태")
+        self.assertNotIn("attributes", act["not_read"])
+        self.assertNotIn("attributes", state["not_read"])
+        code, out, _ = self.apply(self.again(act, "activity") + self.again(state, "statechart"), source=source)
+        self.assertEqual(code, 0)
+        for type_ in ("UMLActionState", "UMLPartition", "UMLCompositeState"):
+            self.assertEqual(self.docs(out, type_), self.docs(document, type_), type_)
+        self.assertEqual(self.docs(out, "UMLTransition"), self.docs(document, "UMLTransition"))
+        overdue = next(e for e in out.elements() if e.type == "UMLCompositeState" and e.name == "Overdue")
+        self.assertEqual(overdue.attrs.get("StereotypeName"), "late")
+
+    def test_sequence_and_collaboration_keep_documentation(self):
+        source = self.noted()
+        document = doc_mod.Document.load(source)
+        seq = next(s for s in _load("staruml5_seq").describe_sequences(document) if s["name"] == "도서 대출")
+        col = next(c for c in _load("staruml5_collab").describe_collaborations(document) if c["name"] == "대출 협력")
+        self.assertNotIn("attributes", seq["not_read"])
+        code, out, _ = self.apply(self.again(seq, "sequence") + self.again(col, "collaboration"), source=source)
+        self.assertEqual(code, 0)
+        for type_ in ("UMLStimulus", "UMLObject", "UMLCombinedFragment"):
+            self.assertEqual(self.docs(out, type_), self.docs(document, type_), type_)
+
+    def test_values_a_rebuild_would_drop_are_named(self):
+        document = doc_mod.Document.load(LIBRARY)
+        node = next(e for e in document.elements() if e.type == "UMLActionState" and e.name == "대출 신청")
+        node.attrs["IsDynamic"] = "True"
+        state = next(e for e in document.elements() if e.type == "UMLCompositeState" and e.name == "OnLoan")
+        state.attrs["Visibility"] = "vkPrivate"
+        act = next(a for a in _load("staruml5_activity").describe_activities(document) if a["name"] == "대출 절차")
+        sta = next(s for s in _load("staruml5_state").describe_statecharts(document) if s["name"] == "대출 상태")
+        self.assertEqual(act["not_read"]["attributes"], ["대출 신청: IsDynamic"])
+        self.assertEqual(sta["not_read"]["attributes"], ["OnLoan: Visibility"])
+
+
+class ReviewFixTests(Base):
+    """독립 검토(0.3.0)에서 나온 문제의 회귀 시험."""
+
+    def run_apply(self, edits, source=LIBRARY, out=None, force=False):
+        import contextlib
+        import io
+        path = self.dir / "e.json"
+        path.write_text(json.dumps({"edits": edits}, ensure_ascii=False), encoding="utf-8")
+        out = out or self.dir / "r.uml"
+        text = io.StringIO()
+        with contextlib.redirect_stdout(text), contextlib.redirect_stderr(text):
+            code = edit.main(["apply", str(source), str(path), "-o", str(out)] + (["--force"] if force else []))
+        return code, text.getvalue(), out
+
+    def test_reader_gives_the_package_a_new_diagram_goes_in(self):
+        reader = _load("staruml5_reader")
+        md = reader.to_markdown(reader.parse_project(LIBRARY))
+        self.assertIn("(ActivityDiagram, 위치: `Library::대출 절차`, 패키지: `Library`", md)
+        self.assertIn("패키지: `Library`, guid:", md.split("`도서 대출` (SequenceDiagram")[1])
+        self.assertNotIn("패키지:", md.split("`도서 대출 구조` (ClassDiagram")[1].splitlines()[0])
+
+    def test_deleting_a_class_names_the_objects_and_messages_it_breaks(self):
+        code, text, _ = self.run_apply([{"op": "delete", "target": "Library::LoanService"}])
+        self.assertEqual(code, 0, text)
+        self.assertIn("Object의 Classifier 2개", text)
+        self.assertIn("CallAction의 Operation 4개", text)
+        self.assertIn("'도서 대출'", text)
+
+    def test_misspelt_key_is_refused(self):
+        code, text, out = self.run_apply([
+            {"op": "create", "as": "c", "type": "UMLClass", "in": "Library", "name": "Torus"},
+            {"op": "create", "type": "UMLAttribute", "in": "@c", "name": "r", "attr": {"TypeExpression": "double"}}])
+        self.assertNotEqual(code, 0)
+        self.assertIn("쓰이지 않은 항목이 있습니다: attr", text)
+        self.assertFalse(out.exists())
+        code, text, _ = self.run_apply([{"op": "activity", "in": "Library", "name": "a",
+                                         "nodes": [{"as": "s", "kind": "initial", "lable": "x"}]}])
+        self.assertIn("nodes[1].lable", text)
+
+    def test_list_given_as_text_and_missing_elements_say_so(self):
+        code, text, _ = self.run_apply([{"op": "class_diagram", "in": "Library", "name": "d",
+                                         "elements": "Library::Book"}])
+        self.assertIn("elements 는 목록([...])이어야 합니다", text)
+        code, text, _ = self.run_apply([{"op": "class_diagram", "in": "Library", "name": "d",
+                                         "element": ["Library::Book"]}])
+        self.assertIn("그릴 요소가 없습니다", text)
+
+    def test_role_sequence_readback_with_roles_flag_is_accepted(self):
+        seq = next(s for s in _load("staruml5_seq").describe_sequences(doc_mod.Document.load(LIBRARY)) if s.get("roles"))
+        code, text, _ = self.run_apply([{"op": "delete", "target": seq["set"]}, {**seq, "op": "sequence_role"}])
+        self.assertEqual(code, 0, text)
+
+    def test_file_with_a_single_edit_is_accepted(self):
+        path = self.dir / "one.json"
+        path.write_text(json.dumps({"op": "create", "type": "UMLClass", "in": "Library", "name": "Solo"}), encoding="utf-8")
+        self.assertEqual(edit.main(["apply", str(LIBRARY), str(path), "-o", str(self.dir / "one.uml")]), 0)
+        path.write_text(json.dumps({"edit": []}), encoding="utf-8")
+        self.assertEqual(edit.main(["apply", str(LIBRARY), str(path), "-o", str(self.dir / "two.uml")]), 2)
+
+    def test_failed_check_keeps_the_old_result_file(self):
+        out = self.dir / "kept.uml"
+        out.write_bytes(b"old")
+        real = edit.validate_file
+        edit.validate_file = lambda path: ["일부러 낸 실패"]
+        try:
+            code, text, _ = self.run_apply([{"op": "create", "type": "UMLClass", "in": "Library", "name": "X"}],
+                                           out=out, force=True)
+        finally:
+            edit.validate_file = real
+        self.assertEqual(code, 1)
+        self.assertEqual(out.read_bytes(), b"old")
+        self.assertEqual([p.name for p in self.dir.iterdir() if p.name.endswith(".tmp")], [])
+
+
 class SampleTests(unittest.TestCase):
     def test_reader_gives_the_guid_a_collaboration_is_deleted_by(self):
         reader = _load("staruml5_reader")

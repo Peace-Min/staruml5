@@ -160,6 +160,32 @@ class Element:
         return f"<{self.type} {self.name!r} {self.guid}>"
 
 
+def carry(entry: dict, element, label: str, attrs=(), slots=(), refs=()) -> list[str]:
+    """되읽기 도우미. 설명과 스테레오타입을 entry 에 담고, 담지 못한 것의 이름을 돌려준다.
+
+    되읽은 그림을 지우고 다시 만들면 entry 에 없는 값은 사라진다. 그래서 attrs(되읽기가 따로 담는 속성),
+    slots(따로 담거나 다시 만드는 하위 요소), refs(다시 거는 참조) 밖의 것은 모두 "잃을 것"으로 센다.
+    StarUML 은 기본값과 다른 속성만 저장하므로, 파일에 적힌 속성은 모두 사람이 정한 값이다.
+    """
+    if element.attrs.get("Documentation"):
+        entry["doc"] = element.attrs["Documentation"]
+    if element.attrs.get("StereotypeName") and "stereotype" not in entry:
+        entry["stereotype"] = element.attrs["StereotypeName"]
+    kept = {"Name", "Documentation", "StereotypeName", *attrs}
+    lost = [a for a, v in element.attrs.items() if a not in kept and v != "" and not a.startswith("#")]
+    lost += [s for s in element.owned if s not in slots]
+    lost += [s for s, items in element.cols.items()
+             if s not in slots and any(isinstance(i, Element) for i in items)]
+    above, up = set(), element.parent
+    while up is not None:                     # 부모를 가리키는 역참조는 다시 만들 때 저절로 생긴다
+        above.add(up.guid)
+        up = up.parent
+    lost += [r for r, target in element.refs.items() if r not in refs and target.guid not in above]
+    if element.extended:
+        lost.append("확장 속성")
+    return [f"{label or element.type}: {what}" for what in lost]
+
+
 class Document:
     def __init__(self, meta: MetaModel):
         self.meta = meta
@@ -608,6 +634,10 @@ class Document:
                 parent.cols[top.slot] = [i for i in parent.cols.get(top.slot, []) if i is not top]
         for guid in doomed:
             del self.index[guid]
+        # 남는 모델 요소가 지운 것을 가리키던 참조(객체의 클래스, 메시지의 연산 ...)는 끊긴다. 그림에서는 이름 없는
+        # 상자나 연결 없는 메시지로 보이므로 알릴 수 있게 남긴다. 목록 참조는 역참조라 세지 않는다.
+        self.last_delete_cut = [(other, name) for other in self.elements() if not other.type.endswith("View")
+                                for name, r in other.refs.items() if r.guid in doomed]
         for other in self.elements():
             for name in [n for n, r in other.refs.items() if r.guid in doomed]:
                 del other.refs[name]
