@@ -373,11 +373,12 @@ def _diagram_line(diagram: Node, index: dict[str, Node]) -> str:
     line = f"- `{diagram.name or '(이름 없음)'}` ({diagram.kind}"
     line += f", 위치: `{owner}`" if owner else ""
     line += f", guid:{diagram.guid}"
-    if diagram.type == "UMLSequenceDiagram":
-        # 시퀀스는 그림만이 아니라 객체와 메시지까지 든 묶음(CollaborationInstanceSet)을 지워야 한다.
-        # staruml5_edit.py sequences 가 "set" 으로 내는 값과 같다.
+    if diagram.type in ("UMLSequenceDiagram", "UMLSequenceRoleDiagram",
+                        "UMLCollaborationDiagram", "UMLCollaborationRoleDiagram"):
+        # 시퀀스와 협력은 그림만이 아니라 객체와 메시지까지 든 묶음(CollaborationInstanceSet, 역할 기반이면
+        # Collaboration)을 지워야 한다. staruml5_edit.py sequences, collaborations 가 "set" 으로 내는 값과 같다.
         holder = diagram.parent
-        while holder is not None and holder.type != "UMLCollaborationInstanceSet":
+        while holder is not None and holder.type not in ("UMLCollaborationInstanceSet", "UMLCollaboration"):
             holder = holder.parent
         if holder is not None:
             line += f", 지울 때는 guid:{holder.guid}"

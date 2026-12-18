@@ -46,6 +46,57 @@ $ProgId = 'StarUML.StarUMLApplication'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 Add-Type -AssemblyName System.Drawing
 Add-Type -Namespace StarUmlCapture -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr handle, int command); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr handle, out uint processId);'
+Add-Type -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Runtime.InteropServices;
+namespace StarUmlCapture {
+    public static class Shot {
+        [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
+        [StructLayout(LayoutKind.Sequential)] struct PLACEMENT { public int length, flags, showCmd; public POINT min, max; public RECT normal; }
+        [DllImport("user32.dll")] static extern bool SetWindowPlacement(IntPtr h, ref PLACEMENT p);
+        [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+        delegate bool EnumProc(IntPtr h, IntPtr data);
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr data);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+        [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+        // A Delphi program has a hidden application window (the one COM reports) and a main form
+        // owned by it. Only the main form draws the diagram.
+        public static IntPtr MainForm(uint processId) {
+            IntPtr found = IntPtr.Zero;
+            EnumWindows(delegate (IntPtr h, IntPtr data) {
+                uint pid; GetWindowThreadProcessId(h, out pid);
+                if (pid != processId) return true;
+                System.Text.StringBuilder name = new System.Text.StringBuilder(256);
+                GetClassName(h, name, 256);
+                if (name.ToString() == "TApplication") return true;
+                if (GetWindow(h, 4) == IntPtr.Zero) return true;     // GW_OWNER: the main form is owned
+                if (name.ToString().StartsWith("TMain")) { found = h; return false; }
+                if (found == IntPtr.Zero) found = h;
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+        // Shows the window off the screen without activating it, so nothing flashes in front of
+        // the user, and draws it into a bitmap.
+        public static Bitmap Take(IntPtr h, int width, int height) {
+            PLACEMENT p = new PLACEMENT();
+            p.length = Marshal.SizeOf(typeof(PLACEMENT));
+            p.showCmd = 4;
+            p.normal.Left = -width - 200; p.normal.Top = 0; p.normal.Right = -200; p.normal.Bottom = height;
+            SetWindowPlacement(h, ref p);
+            System.Threading.Thread.Sleep(1500);
+            RECT r; GetWindowRect(h, out r);
+            Bitmap b = new Bitmap(Math.Max(1, r.Right - r.Left), Math.Max(1, r.Bottom - r.Top));
+            using (Graphics g = Graphics.FromImage(b)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, 2); g.ReleaseHdc(dc); }
+            return b;
+        }
+    }
+}
+'@ -ReferencedAssemblies System.Drawing
 
 function Get-SafeFileName([string]$Text) {
     $invalid = [System.IO.Path]::GetInvalidFileNameChars()
@@ -78,7 +129,8 @@ function Get-LabelOverlaps($diagramView) {
     for ($k = 0; $k -lt $diagramView.GetOwnedViewCount(); $k++) {
         $shape = $diagramView.GetOwnedViewAt($k)
         if ($null -eq $shape) { continue }          # combined fragments come back empty
-        if ($shape.GetClassName() -ne 'UMLSeqStimulusView') { continue }
+        $class = [string]$shape.GetClassName()
+        if ($class -ne 'UMLSeqStimulusView' -and $class -ne 'UMLSeqMessageView') { continue }
         $name = [string]$shape.NameLabel.Text
         foreach ($slot in 'NameLabel', 'StereotypeLabel') {
             $label = $shape.$slot
@@ -144,13 +196,13 @@ function Test-SharedRun($a, $b) {
 }
 
 function Get-ShapeOverlaps($diagramView, [bool]$apart = $false, [bool]$labelsOffLines = $false) {
-    # Class, use case and activity diagrams: two boxes must not overlap, a line must not run
+    # Every kind but sequence diagrams: two boxes must not overlap, a line must not run
     # through a box it does not end at, and a label must not lie on a box. StarUML resizes the
     # boxes and moves the line ends while drawing, so the numbers come from StarUML and not from
     # the file. A swimlane holds other boxes and is crossed by lines on purpose, so it is
     # measured but left out of the tests.
     $script:LastUnmeasured = 0
-    $boxes = @(); $holders = @(); $lines = @(); $labels = @(); $found = @()
+    $boxes = @(); $holders = @(); $lines = @(); $labels = @(); $arrows = @(); $found = @()
     for ($k = 0; $k -lt $diagramView.GetOwnedViewCount(); $k++) {
         # StarUML has no automation class for object, signal and flow final boxes of an activity
         # diagram. They cannot be measured, so they are counted and reported instead. The system
@@ -161,9 +213,34 @@ function Get-ShapeOverlaps($diagramView, [bool]$apart = $false, [bool]$labelsOff
         $points = $null; try { $points = $shape.Points } catch { }
         if ($null -eq $points) {
             $kind = ''; try { $kind = [string]$shape.GetClassName() } catch { }
-            $box = @{ text = $name; kind = $kind; l = [int]$shape.Left; t = [int]$shape.Top
+            $box = @{ text = $name; kind = $kind; index = $k; l = [int]$shape.Left; t = [int]$shape.Top
                 r = [int]$shape.Left + [int]$shape.Width; b = [int]$shape.Top + [int]$shape.Height }
+            if ($kind -eq 'UMLColStimulusView' -or $kind -eq 'UMLColMessageView') {
+                # A collaboration message is a short arrow beside its link with a label further out.
+                # It is not a box: its own link runs right next to it on purpose.
+                $arrows += $box
+                foreach ($slot in 'NameLabel', 'StereotypeLabel') {
+                    $label = $null; try { $label = $shape.$slot } catch { }
+                    if ($null -eq $label -or -not $label.Visible -or [string]$label.Text -eq '') { continue }
+                    $labels += @{ text = [string]$label.Text
+                        l = [int]$label.Left; t = [int]$label.Top
+                        r = [int]$label.Left + [int]$label.Width; b = [int]$label.Top + [int]$label.Height }
+                }
+                continue
+            }
             if ($kind -eq 'UMLSwimlaneView') { $holders += $box } else { $boxes += $box }
+            if ($kind -eq 'UMLInterfaceView') {
+                # An interface drawn as a circle has its name below the circle, inside its own box.
+                # A line that ends at the circle from below runs through that name, and the box test
+                # above cannot see it, so the name is tested as a label of its own.
+                $icon = $false; try { $icon = ([int]$shape.StereotypeDisplay -eq 1) } catch { }
+                $label = $null; try { $label = $shape.NameCompartment.NameLabel } catch { }
+                if ($icon -and $null -ne $label -and $label.Visible) {
+                    $labels += @{ text = [string]$label.Text; owner = $k
+                        l = [int]$label.Left; t = [int]$label.Top
+                        r = [int]$label.Left + [int]$label.Width; b = [int]$label.Top + [int]$label.Height }
+                }
+            }
             continue
         }
         $from = ''; $to = ''
@@ -207,7 +284,18 @@ function Get-ShapeOverlaps($diagramView, [bool]$apart = $false, [bool]$labelsOff
             }
         }
     }
-    # Class diagrams join their inheritance lines on purpose, so this is for activity diagrams only.
+    for ($i = 0; $i -lt $arrows.Count; $i++) {
+        foreach ($box in $boxes) {
+            if (Test-BoxOverlap $arrows[$i] $box) { $found += [ordered]@{ label = $arrows[$i].text; on = 'box'; of = $box.text; text = "message arrow '$($arrows[$i].text)' lies on box '$($box.text)'" } }
+        }
+        for ($j = $i + 1; $j -lt $arrows.Count; $j++) {
+            if (Test-BoxOverlap $arrows[$i] $arrows[$j]) { $found += [ordered]@{ label = $arrows[$i].text; on = 'arrow'; of = $arrows[$j].text; text = "message arrow '$($arrows[$i].text)' lies on message arrow '$($arrows[$j].text)'" } }
+        }
+        foreach ($label in $labels) {
+            if ($label.text -notlike "*$($arrows[$i].text)*" -and (Test-BoxOverlap $arrows[$i] $label)) { $found += [ordered]@{ label = $label.text; on = 'arrow'; of = $arrows[$i].text; text = "label '$($label.text)' lies on message arrow '$($arrows[$i].text)'" } }
+        }
+    }
+    # Class diagrams join their inheritance lines on purpose, so this is for activity and state diagrams only.
     for ($i = 0; $apart -and $i -lt $lines.Count; $i++) {
         for ($j = $i + 1; $j -lt $lines.Count; $j++) {
             if (Test-SharedRun $lines[$i] $lines[$j]) { $found += [ordered]@{ label = $lines[$i].text; on = 'line'; of = $lines[$j].text; text = "line '$($lines[$i].text)' lies on line '$($lines[$j].text)'" } }
@@ -215,6 +303,7 @@ function Get-ShapeOverlaps($diagramView, [bool]$apart = $false, [bool]$labelsOff
     }
     for ($i = 0; $i -lt $labels.Count; $i++) {
         foreach ($box in $boxes) {
+            if ($null -ne $labels[$i].owner -and $labels[$i].owner -eq $box.index) { continue }
             if (Test-BoxOverlap $labels[$i] $box) { $found += [ordered]@{ label = $labels[$i].text; on = 'label-box'; of = $box.text; text = "label '$($labels[$i].text)' lies on box '$($box.text)'" } }
         }
         # A label on somebody else's line reads as if it belonged to that line.
@@ -372,6 +461,30 @@ try {
             $number++
 
             $view = $diagram.DiagramView
+            if ($null -eq $view) {
+                # StarUML 5 has no automation class for some diagram views (composite structure).
+                # The picture can only come from the window itself, and nothing can be measured.
+                $entry.views = -1
+                if ($List) { }
+                elseif (-not $ownCopy) { $entry.status = 'not exported: StarUML cannot export this diagram kind from the open window' }
+                else {
+                    $app.OpenDiagram($diagram)
+                    $form = [StarUmlCapture.Shot]::MainForm([uint32]$started[0])
+                    if ($form -eq [IntPtr]::Zero) { throw 'could not find the StarUML main window' }
+                    $shot = [StarUmlCapture.Shot]::Take($form, 1400, 900)
+                    [void][StarUmlCapture.Win]::ShowWindow($form, 7)
+                    $app.CloseDiagram($diagram)
+                    $file = "{0:000}_{1}.png" -f $number, (Get-SafeFileName $entry.name)
+                    try { $shot.Save((Join-Path $outPath $file), [System.Drawing.Imaging.ImageFormat]::Png); $entry.width = $shot.Width; $entry.height = $shot.Height }
+                    finally { $shot.Dispose() }
+                    $entry.file = $file
+                    $entry.status = 'window'
+                }
+                [void]$results.Add($entry)
+                Write-Output ("{0,3}  {1,-28} {2,-10} {3}" -f $number, $entry.kind, $(if ($entry.status) { $entry.status } else { 'views ?' }), $entry.name)
+                if ($Check -and $entry.status -eq 'window') { Write-Output '       NOTE     whole StarUML window captured; StarUML gives no numbers for this kind, so it was not checked' }
+                continue
+            }
             $entry.views = [int]$view.GetOwnedViewCount()
             if (-not $List) {
                 if ($entry.views -le 0) {
@@ -383,8 +496,15 @@ try {
                     if ($ownCopy) { $app.OpenDiagram($diagram) }
                     $bmp = Join-Path $scratch ("d{0:000}.bmp" -f $number)
                     $view.ExportDiagramAsBitmap($bmp)
-                    if ($Check -and $entry.kind -eq 'UMLSequenceDiagram') { $entry.overlaps = @(Get-LabelOverlaps $view) }
-                    if ($Check -and ($entry.kind -eq 'UMLClassDiagram' -or $entry.kind -eq 'UMLUseCaseDiagram' -or $entry.kind -eq 'UMLActivityDiagram')) { $entry.overlaps = @(Get-ShapeOverlaps $view ($entry.kind -eq 'UMLActivityDiagram') ($entry.kind -ne 'UMLClassDiagram')); $entry.boxes = @($script:LastBoxes); $entry.unmeasured = $script:LastUnmeasured }
+                    # Sequence diagrams have lifelines that every message crosses, so only their labels
+                    # are tested. Every other kind is boxes and lines.
+                    $sequence = $entry.kind -eq 'UMLSequenceDiagram' -or $entry.kind -eq 'UMLSequenceRoleDiagram'
+                    if ($Check -and $sequence) { $entry.overlaps = @(Get-LabelOverlaps $view) }
+                    if ($Check -and -not $sequence) {
+                        $flow = $entry.kind -eq 'UMLActivityDiagram' -or $entry.kind -eq 'UMLStatechartDiagram'
+                        $entry.overlaps = @(Get-ShapeOverlaps $view $flow ($entry.kind -ne 'UMLClassDiagram'))
+                        $entry.boxes = @($script:LastBoxes); $entry.unmeasured = $script:LastUnmeasured
+                    }
                     if ($ownCopy) { $app.CloseDiagram($diagram) }
                     if (Test-Path -LiteralPath $bmp) {
                         $file = "{0:000}_{1}.png" -f $number, (Get-SafeFileName $entry.name)
@@ -411,7 +531,7 @@ try {
         if (-not $List) {
             $manifest = [ordered]@{ project = $projectPath; diagrams = $results }
             [System.IO.File]::WriteAllText((Join-Path $outPath 'captures.json'), ($manifest | ConvertTo-Json -Depth 5), (New-Object System.Text.UTF8Encoding $false))
-            $okCount = @($results | Where-Object { $_.status -eq 'ok' }).Count
+            $okCount = @($results | Where-Object { $_.status -eq 'ok' -or $_.status -eq 'window' }).Count
             Write-Output "exported $okCount of $($results.Count) diagram(s) to $outPath"
             if ($Check) {
                 $checked = @($results | Where-Object { $_.Contains('overlaps') })

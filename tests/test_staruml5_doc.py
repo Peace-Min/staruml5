@@ -853,8 +853,9 @@ class CommandLineTests(unittest.TestCase):
         reader = _load("staruml5_reader")
         text = reader.to_markdown(reader.parse_project(LIBRARY), LIBRARY.name)
         found = seq.describe_sequences(doc_mod.Document.load(LIBRARY))
-        self.assertEqual(len(found), 1)
-        self.assertIn("지울 때는 " + found[0]["set"], text)
+        self.assertEqual(len(found), 2)                 # 객체 기반 하나, 역할 기반 하나
+        for one in found:
+            self.assertIn("지울 때는 " + one["set"], text)
 
     def test_making_a_second_element_of_the_same_name_is_reported(self):
         document = doc_mod.Document.load(SAMPLE)

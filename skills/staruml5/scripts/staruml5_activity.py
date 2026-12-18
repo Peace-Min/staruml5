@@ -125,6 +125,15 @@ def rank_nodes(count: int, flows: list[tuple[int, int]], starts: list[int]) -> t
         for number, nxt in out[node]:
             if number not in back:
                 rank[nxt] = max(rank[nxt], rank[node] + 1)
+    # 들어오는 화살표가 없는 노드(시작점이 아닌 것)는 맨 위가 아니라 처음 가는 노드의 바로 윗줄에 둔다.
+    # 그래야 그 화살표가 그림을 가로지르지 않는다.
+    incoming = {b for number, (a, b) in enumerate(flows) if number not in back and a != b}
+    for node in range(count):
+        if node in starts or node in incoming:
+            continue
+        targets = [rank[nxt] for number, nxt in out[node] if number not in back and nxt != node]
+        if targets:
+            rank[node] = max(rank[node], min(targets) - 1)
     return rank, back
 
 
@@ -198,6 +207,13 @@ class Router:
         self.used = defaultdict(set)                     # 격자 변 -> 지나간 선
         self.visited = defaultdict(set)                  # 격자 점 -> 지나간 방향(가로 0, 세로 1)
         self.ports = defaultdict(int)
+
+    def block(self, rect: tuple[int, int, int, int]):
+        """선이 지나가면 안 되는 자리(자기 전이의 고리 같은 것)를 더한다."""
+        l, t, r, b = rect
+        for x in range(_up_to(l - STEP + 1), _down_to(r + STEP - 1) + 1, STEP):
+            for y in range(_up_to(t - STEP + 1), _down_to(b + STEP - 1) + 1, STEP):
+                self.blocked.add((x, y))
 
     def stubs(self, index: int, bar: bool, leaving: bool):
         """상자에서 나가는(들어오는) 자리. (변의 점, 첫 격자 점, 방향, 비용)"""
@@ -324,13 +340,16 @@ def place_label(text: str, points, boxes, labels, routes, borders) -> tuple[floa
         for along in range(10, max(length, 11), 5):
             share = min(along / length, 1) if length else 0
             x, y = x1 + (x2 - x1) * share, y1 + (y2 - y1) * share
-            if x1 == x2:
-                spots = [(x + width / 2 + 5, y), (x - width / 2 - 5, y)]
-            else:
-                spots = [(x, y - height / 2 - 3), (x, y + height / 2 + 3)]
-            for side, (cx, cy) in enumerate(spots):
+            # 선 바로 옆이 먼저고, 옆에 다른 선이 나란히 지나가면 한두 칸 더 바깥도 본다.
+            spots = []
+            for extra in (0, 14, 28):
+                if x1 == x2:
+                    spots += [(x + width / 2 + 5 + extra, y, extra), (x - width / 2 - 5 - extra, y, extra)]
+                else:
+                    spots += [(x, y - height / 2 - 3 - extra, extra), (x, y + height / 2 + 3 + extra, extra)]
+            for side, (cx, cy, extra) in enumerate(spots):
                 rect = (cx - width / 2, cy - height / 2, cx + width / 2, cy + height / 2)
-                cost = walked + along + side * 8
+                cost = walked + along + (side % 2) * 8 + extra * 4
                 cost += 1000 * sum(_hits(rect, box, 2) for box in boxes) + 1000 * sum(_hits(rect, l, 2) for l in labels)
                 for route in routes:
                     for (ax, ay), (bx, by) in zip(route, route[1:]):
@@ -392,14 +411,21 @@ def _check(nodes, flows, lanes):
     return pairs, [0 if lane is None else lane for lane in lane_of]
 
 
-def lay_out(kinds, names, pairs, lane_of, lane_names):
-    """(노드마다의 상자, 화살표마다의 점 목록, 구획마다의 상자)"""
+def lay_out(kinds, names, pairs, lane_of, lane_names, sizes=None, room=None, below=None):
+    """(노드마다의 상자, 화살표마다의 점 목록, 구획마다의 상자)
+
+    sizes 는 노드마다의 크기(없으면 node_size). room 은 {노드: 오른쪽에 비워 둘 폭}으로, 자기 전이의 고리와
+    라벨이 들어갈 자리다. 그 자리로는 다른 선이 지나가지 않는다. below 는 {노드: 폭}으로, 노드 아래에서
+    나가는 선의 오른쪽에 라벨 자리를 비워 둔다. 돌아가는 선이 그 라벨을 가로지르지 않게 한다.
+    """
+    room = room or {}
+    below = below or {}
     count = len(kinds)
     starts = [i for i, kind in enumerate(kinds) if kind == "initial"]
     rank, back = rank_nodes(count, pairs, starts)
     row = split_rows(kinds, rank)
     column = assign_columns(count, pairs, back, row, lane_of, kinds)
-    sizes = [node_size(kind, name) for kind, name in zip(kinds, names)]
+    sizes = sizes or [node_size(kind, name) for kind, name in zip(kinds, names)]
 
     lane_boxes, centre_x, x = [], {}, LEFT
     for lane in range(max(len(lane_names), 1)):
@@ -412,7 +438,8 @@ def lay_out(kinds, names, pairs, lane_of, lane_names):
             for i in members:
                 if column[i] == col:
                     centre_x[i] = _up_to(x) + width // 2
-            x = _up_to(x) + width + COLUMN_GAP
+            extra = max([max(room.get(i, 0), below.get(i, 0) + 12 - width // 2) for i in members if column[i] == col])
+            x = _up_to(x) + width + extra + COLUMN_GAP
         x += (LANE_PAD - COLUMN_GAP) if members else LANE_PAD
         if lane_names:
             x = max(x, left + label_width(lane_names[lane]) + 20)
@@ -448,6 +475,13 @@ def lay_out(kinds, names, pairs, lane_of, lane_names):
     borders = [box[0] for box in lane_boxes] + [lane_boxes[-1][0] + lane_boxes[-1][2]] if lane_names else []
     right = lane_boxes[-1][0] + lane_boxes[-1][2]
     router = Router(boxes, (LEFT, TOP + (LANE_HEADER - 10 if lane_names else 0), right, _up_to(bottom + 20)), borders)
+    for i, extra in room.items():
+        l, t, r, b = boxes[i]
+        router.block((r + 1, t - 30, r + extra, b))
+    for i, extra in below.items():
+        l, t, r, b = boxes[i]
+        cx = (l + r) // 2
+        router.block((cx + STEP + 1, b + STEP, cx + extra + 10, b + ROW_GAP - STEP))
     routes: list = [None] * len(pairs)
 
     def order(n):
@@ -621,10 +655,14 @@ def describe_activities(document) -> list[dict]:
     return result
 
 
+# 모델과 그림이 한 몸이라 그림과 함께 모델을 지워도 되는 다이어그램
+WITH_CONTENTS = {"UMLActivityDiagram", "UMLStatechartDiagram"}
+
+
 def delete_with_contents(document, diagram) -> int:
-    """액티비티 다이어그램과, 그 그림에만 그려진 노드와 전이와 구획을 지운다. 비게 된 그래프는 남긴다."""
-    if diagram.type != "UMLActivityDiagram":
-        raise DocError("with_contents 는 액티비티 다이어그램을 지울 때만 쓸 수 있습니다.")
+    """다이어그램과, 그 그림에만 그려진 모델 요소(노드, 전이, 구획, 상태 ...)를 지운다. 비게 된 그래프는 남긴다."""
+    if diagram.type not in WITH_CONTENTS:
+        raise DocError("with_contents 는 " + ", ".join(sorted(WITH_CONTENTS)) + " 를 지울 때만 쓸 수 있습니다.")
     inside = {e.guid for e in diagram.walk()}
     drawn_here, drawn_elsewhere = set(), set()
     for el in document.elements():

@@ -17,6 +17,12 @@
       UMLCombinedFragment > UMLInteractionOperand
     UMLObject
 
+역할 기반 시퀀스(roles=True)는 같은 모양에 종류만 바뀐다(StarUML 이 직접 만들어 저장한 파일에서 확인).
+
+  UMLCollaboration > UMLInteraction > UMLSequenceRoleDiagram
+    UMLSeqClassifierRoleView, UMLSeqMessageView, UMLMessage, UMLClassifierRole (Base -> 클래스)
+  역할의 이름표는 굵은 '/이름 : 클래스' 다.
+
 좌표는 대략만 맞추면 된다. StarUML 은 그릴 때 화살표 끝점, 라벨 문구, 활성 막대,
 생명선 길이를 다시 계산한다 (UMLViews.pas 의 ArrangeObject, Update).
 """
@@ -158,6 +164,29 @@ def message_label(number: int, kind: str, name: str, operation_name: str | None,
     return f"{head} : {body}" if body else head
 
 
+# 객체 기반과 역할 기반에서 달라지는 종류. 나머지는 같다.
+FLAVORS = {
+    False: {"set": "UMLCollaborationInstanceSet", "set_name": "CollaborationInstanceSet",
+            "interaction": "UMLInteractionInstanceSet", "interaction_name": "InteractionInstanceSet1",
+            "interactions": "InteractionInstanceSets", "diagram": "UMLSequenceDiagram",
+            "participant": "UMLObject", "classifier": "Classifier", "box": "UMLSeqObjectView",
+            "message": "UMLStimulus", "messages": "ParticipatingStimuli", "arrow": "UMLSeqStimulusView",
+            "font": 4},                                  # 4 = 밑줄
+    True: {"set": "UMLCollaboration", "set_name": "Collaboration",
+           "interaction": "UMLInteraction", "interaction_name": "Interaction1",
+           "interactions": "Interactions", "diagram": "UMLSequenceRoleDiagram",
+           "participant": "UMLClassifierRole", "classifier": "Base", "box": "UMLSeqClassifierRoleView",
+           "message": "UMLMessage", "messages": "Messages", "arrow": "UMLSeqMessageView",
+           "font": 1},                                   # 1 = 굵게
+}
+
+
+def participant_label(name: str, classifier_name: str | None, roles: bool) -> str:
+    """객체는 '이름 : 클래스', 역할은 '/이름 : 클래스' (PUMLSeqClassifierRoleView.Update)."""
+    head = "/" + name if roles else name
+    return head + (f" : {classifier_name}" if classifier_name else "")
+
+
 def _unique_name(owner, base: str) -> str:
     used = {child.name for child in owner.children()}
     number = 1
@@ -212,7 +241,7 @@ def _plan_fragments(fragments: list[dict], message_count: int) -> list[dict]:
 
 
 def build_sequence(document, owner, name: str, objects: list[dict], messages: list[dict],
-                   fragments: list[dict] | None = None, resolve=None):
+                   fragments: list[dict] | None = None, resolve=None, roles: bool = False):
     """owner(패키지) 아래에 시퀀스 다이어그램 하나를 만든다. 만든 집합 요소를 돌려준다.
 
     objects:  [{"as": "a", "class": 요소 또는 경로, "name": "", "stereotype": ""}]
@@ -224,6 +253,7 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
                from, to 는 1부터 세는 메시지 번호다. 칸이 하나면 operands 대신 "guard" 만 써도 된다.
     """
     resolve = resolve or document.find
+    kinds_ = FLAVORS[roles]
     if not objects:
         raise DocError("시퀀스에는 객체가 하나 이상 있어야 합니다.")
 
@@ -243,7 +273,7 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
         stereotype = spec.get("stereotype")
         if stereotype is None:
             stereotype = classifier.attrs.get("StereotypeName", "") if classifier is not None else ""
-        label = spec.get("name", "") + (f" : {classifier.name}" if classifier is not None else "")
+        label = participant_label(spec.get("name", ""), classifier.name if classifier is not None else None, roles)
         plan_objects.append({"alias": alias, "name": spec.get("name", ""), "classifier": classifier,
                              "stereotype": stereotype, "label": label})
     order = {p["alias"]: i for i, p in enumerate(plan_objects)}
@@ -321,13 +351,11 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
 
     # ---- 만들기
     create = document.create
-    instance_set = create("UMLCollaborationInstanceSet", owner,
-                          attrs={"Name": _unique_name(owner, "CollaborationInstanceSet")})
+    instance_set = create(kinds_["set"], owner, attrs={"Name": _unique_name(owner, kinds_["set_name"])})
     try:
-        interaction = create("UMLInteractionInstanceSet", instance_set,
-                             attrs={"Name": "InteractionInstanceSet1"})
-        diagram = create("UMLSequenceDiagram", interaction, attrs={"Name": name})
-        diagram_view = create("UMLSequenceDiagramView", diagram, "DiagramView")
+        interaction = create(kinds_["interaction"], instance_set, attrs={"Name": kinds_["interaction_name"]})
+        diagram = create(kinds_["diagram"], interaction, attrs={"Name": name})
+        diagram_view = create(kinds_["diagram"] + "View", diagram, "DiagramView")
 
         # 묶음 상자는 객체와 화살표보다 먼저 둔다. StarUML 도 이 순서로 저장하고, 그래야 뒤에 그려진다.
         for number, f in enumerate(sorted(plan_fragments, key=lambda f: f["depth"]), 1):
@@ -359,14 +387,14 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
         lifelines, instances = [], []
         for p, width, center in zip(plan_objects, widths, centers):
             attrs = {"Name": p["name"], "StereotypeName": p["stereotype"]}
-            refs = {"Classifier": p["classifier"]} if p["classifier"] is not None else {}
-            instance = create("UMLObject", instance_set, attrs=attrs, refs=refs)
-            box = create("UMLSeqObjectView", diagram_view, "OwnedViews", attrs={
+            refs = {kinds_["classifier"]: p["classifier"]} if p["classifier"] is not None else {}
+            instance = create(kinds_["participant"], instance_set, attrs=attrs, refs=refs)
+            box = create(kinds_["box"], diagram_view, "OwnedViews", attrs={
                 "LineColor": LINE_COLOR, "FillColor": FILL_COLOR,
                 "Left": center - width // 2, "Top": TOP, "Width": width, "Height": height,
             }, refs={"Model": instance})
             compartment = create("UMLNameCompartmentView", box, "NameCompartment")
-            create("LabelView", compartment, "NameLabel", {"FontStyle": 4, "Text": p["label"]})   # 4 = 밑줄
+            create("LabelView", compartment, "NameLabel", {"FontStyle": kinds_["font"], "Text": p["label"]})
             if p["stereotype"]:
                 create("LabelView", compartment, "StereotypeLabel", {"Text": f"<<{p['stereotype']}>>"})
             else:
@@ -377,7 +405,7 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
 
         for m in plan_messages:
             spec, kind = m["spec"], m["kind"]
-            stimulus = create("UMLStimulus", interaction, attrs={
+            stimulus = create(kinds_["message"], interaction, attrs={
                 "Name": m["name"], "Arguments": spec.get("arguments", ""), "Return": spec.get("return", ""),
                 "Iteration": spec.get("iteration", ""), "Branch": spec.get("branch", ""),
                 "StereotypeName": spec.get("stereotype", ""),
@@ -397,7 +425,7 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
             else:
                 points = [(tail_x, y), (head_x + half - 1 if active else head_x, y)]
 
-            arrow = create("UMLSeqStimulusView", diagram_view, "OwnedViews", attrs={
+            arrow = create(kinds_["arrow"], diagram_view, "OwnedViews", attrs={
                 "LineColor": LINE_COLOR, "FillColor": FILL_COLOR, "LineStyle": "lsRectilinear",
                 "Points": ";".join(f"{px},{py}" for px, py in points),
             }, refs={"Model": stimulus, "Head": lifelines[m["to"]], "Tail": lifelines[m["from"]]})
@@ -439,22 +467,25 @@ def describe_sequences(document) -> list[dict]:
     묶음 상자를 읽는다. 글상자와 메모 같은 그 밖의 화면 요소는 개수만 센다(other_views).
     """
     result = []
+    by_set = {f["set"]: (roles, f) for roles, f in FLAVORS.items()}
     for instance_set in document.elements():
-        if instance_set.type != "UMLCollaborationInstanceSet":
+        if instance_set.type not in by_set:
             continue
-        for interaction in instance_set.cols.get("InteractionInstanceSets", []):
+        roles, kinds_ = by_set[instance_set.type]
+        for interaction in instance_set.cols.get(kinds_["interactions"], []):
             for diagram in interaction.cols.get("OwnedDiagrams", []):
                 view = diagram.owned.get("DiagramView")
-                if diagram.type != "UMLSequenceDiagram" or view is None:
+                if diagram.type != kinds_["diagram"] or view is None:
                     continue
                 aliases, objects = {}, []
                 for box in view.cols.get("OwnedViews", []):
-                    if box.type != "UMLSeqObjectView" or "Model" not in box.refs:
+                    if box.type != kinds_["box"] or "Model" not in box.refs:
                         continue
                     instance = document.index[box.refs["Model"].guid]
                     aliases[instance.guid] = f"o{len(objects) + 1}"
                     entry = {"as": aliases[instance.guid]}
-                    classifier = document.index.get(instance.refs["Classifier"].guid) if "Classifier" in instance.refs else None
+                    link = instance.refs.get(kinds_["classifier"])
+                    classifier = document.index.get(link.guid) if link is not None else None
                     if classifier is not None:
                         entry["class"] = f"guid:{classifier.guid}"
                         entry["class_name"] = document.qualified_name(classifier)
@@ -466,7 +497,7 @@ def describe_sequences(document) -> list[dict]:
                     objects.append(entry)
                 kinds = {v: k for k, v in ACTIONS.items()}
                 msgs, skipped = [], 0
-                for stimulus in interaction.cols.get("ParticipatingStimuli", []):
+                for stimulus in interaction.cols.get(kinds_["messages"], []):
                     ends = [stimulus.refs.get("Sender"), stimulus.refs.get("Receiver")]
                     action = stimulus.owned.get("Action")
                     if (None in ends or any(e.guid not in aliases for e in ends)
@@ -484,7 +515,7 @@ def describe_sequences(document) -> list[dict]:
                     entry["_y"] = next(
                         (int(a.attrs["Points"].split(";")[0].split(",")[1])
                          for a in view.cols.get("OwnedViews", [])
-                         if a.type == "UMLSeqStimulusView" and a.refs.get("Model") and a.refs["Model"].guid == stimulus.guid),
+                         if a.type == kinds_["arrow"] and a.refs.get("Model") and a.refs["Model"].guid == stimulus.guid),
                         None)
                     msgs.append(entry)
                 operators = {"iok" + k.capitalize(): k for k in OPERATORS}
@@ -522,10 +553,11 @@ def describe_sequences(document) -> list[dict]:
                 for entry in msgs:
                     del entry["_y"]
                 result.append({
+                    **({"roles": True} if roles else {}),
                     "set": f"guid:{instance_set.guid}", "in": document.qualified_name(instance_set.parent),
                     "name": diagram.name, "objects": objects, "messages": msgs, "fragments": frags,
                     "not_read": {"messages": skipped, "fragments": unread_frags,
                                  "other_views": sum(1 for v in view.cols.get("OwnedViews", []) if v.type not in (
-                                     "UMLSeqObjectView", "UMLSeqStimulusView", "UMLCombinedFragmentView"))},
+                                     kinds_["box"], kinds_["arrow"], "UMLCombinedFragmentView"))},
                 })
     return result

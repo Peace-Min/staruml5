@@ -12,9 +12,9 @@
 - `"Library::Book"` 이름 경로. 최상위 프로젝트 이름은 쓰지 않는다. 깊은 경로도 같다
   (`"Design Model::Part::Shape"`).
 - `"guid:XXXXXXXXXXXXXXXXXXXXXXXX"` 같은 이름이 여럿일 때, 그리고 다이어그램을 지울 때. 다이어그램의 guid는
-  읽기 결과의 다이어그램 줄에 나온다. 시퀀스는 값이 둘이다. `guid:`는 그림 자체이고, "지울 때는 guid:"는
-  객체와 메시지까지 든 묶음이다(`sequences` 출력의 `"set"`, 적용 출력의 `만듦:` 줄과 같은 값). 시퀀스를 지우거나 다시
-  만들 때는 묶음의 값을 쓴다. 클래스 같은 모델 요소의 guid는 읽기 결과에 나오지 않는다. 이름 경로가 겹치면
+  읽기 결과의 다이어그램 줄에 나온다. 시퀀스와 협력은 값이 둘이다. `guid:`는 그림 자체이고, "지울 때는 guid:"는
+  객체와 메시지까지 든 묶음이다(`sequences`, `collaborations` 출력의 `"set"`, 적용 출력의 `만듦:` 줄과 같은 값).
+  시퀀스와 협력을 지우거나 다시 만들 때는 묶음의 값을 쓴다. 클래스 같은 모델 요소의 guid는 읽기 결과에 나오지 않는다. 이름 경로가 겹치면
   도구의 오류 문구가 후보의 guid를 알려 준다.
 - `"@별칭"` 같은 편집 파일에서 `"as"`로 붙인 이름. `create`와 다이어그램을 만드는 명령 모두 `"as"`를 받는다.
 - `"/"` 프로젝트 자체. 최상위 패키지를 만들 때 `"in": "/"`로 쓴다.
@@ -232,6 +232,9 @@ python staruml5_edit.py activities 모델.uml
 - `from`과 `to`가 같으면 자기 호출이다.
 - `call`에 `"operation"`을 주면 실제 연산과 연결된다. 그 밖에 `"arguments"`, `"return"`, `"iteration"`,
   `"branch"`, `"stereotype"`.
+- 라벨에는 `call`, `create`, `destroy`면 이름 뒤에 `()`가 붙는다(StarUML의 표기). `"이륙 명령"` 같은 우리말 문장에
+  괄호가 붙는 게 어색하면 `send`로 쓴다. 괄호 안에는 `arguments`가 나오지 않는다.
+- 객체의 `"stereotype"`을 빼면 클래스의 스테레오타입을 따른다. 되읽기에서도 클래스와 같으면 나오지 않는다.
 - `fragments`의 `from`, `to`는 1부터 세는 메시지 번호다. 칸이 하나면 `operands` 대신 `"guard"`만 쓴다.
   종류는 `alt`, `opt`, `loop`, `par`, `break` 등 12가지다. 묶음끼리는 한쪽이 다른 쪽 안에 완전히 들어가야 한다.
 
@@ -244,3 +247,146 @@ python staruml5_edit.py sequences 모델.uml
 같은 형식의 JSON이 나온다. 그 출력의 `"set"` 값을 `delete`하고 손본 내용으로 `sequence`를 다시 만든다.
 이때 사람이 손으로 옮긴 위치와 글상자는 사라진다. `not_read.other_views`가 0이 아니면 글상자나 메모가
 있다는 뜻이다. 글상자와 메모는 만들지도 되읽지도 않는다. 조건은 묶음 칸의 `guard`로 쓴다.
+
+## 역할 기반 시퀀스: sequence_role
+
+`sequence`와 칸이 모두 같다. 객체 대신 분류자 역할(`UMLClassifierRole`), 자극 대신 메시지(`UMLMessage`)로
+만들고, 상자 이름은 굵은 `/역할 : 클래스`다. 패키지 아래에 `Collaboration`과 `Interaction`을 만들어 넣는다.
+`"name"`은 역할 이름이다. 되읽기는 `sequences`가 함께 하고, 역할 기반이면 `"roles": true`가 붙는다.
+
+## 협력 다이어그램: collaboration, collaboration_role
+
+객체(또는 역할) 상자, 그 사이의 연결선, 연결선 옆의 번호 붙은 메시지 화살을 만든다. 시퀀스와 같은
+`objects`, `messages`를 받는다. 시퀀스를 협력으로 바꾸려면 같은 목록을 그대로 쓰면 된다.
+
+```json
+{"op": "collaboration", "in": "Library", "name": "대출 협력",
+ "objects": [{"as": "m", "class": "Library::Member", "name": "kim"},
+             {"as": "s", "class": "Library::LoanService"},
+             {"as": "c", "class": "Library::Catalog"}],
+ "messages": [
+   {"from": "m", "to": "s", "name": "lend", "arguments": "kim, title"},
+   {"from": "s", "to": "c", "name": "find"},
+   {"from": "c", "to": "s", "name": "book", "kind": "return"},
+   {"from": "s", "to": "s", "name": "record"},
+   {"from": "s", "to": "m", "name": "true", "kind": "return"}],
+ "links": [{"from": "m", "to": "c"}]}
+```
+
+- 메시지가 오가는 두 객체 사이에는 연결선(객체 기반은 `UMLLink`, 역할 기반은 `UMLAssociationRole`)이 저절로
+  하나 생긴다. 메시지 없이 이어만 두려면 `links`에 적는다.
+- 객체는 타원 위에 `objects` 순서대로 놓인다(첫 객체가 왼쪽, 시계 방향). 연결선끼리 엇갈리면 순서를 바꿔 본다.
+- 한 연결선에서 같은 방향의 메시지는 선의 한쪽에 나란히, 반대 방향은 반대쪽에 놓인다. 자기 호출은 상자 오른쪽의
+  고리에 붙는다.
+- 메시지의 `kind`, `operation`, `arguments`, `return`, `iteration`, `branch`, `stereotype`와 객체의
+  `stereotype`은 시퀀스와 같다. 묶음 상자(`fragments`)는 없으니, 시퀀스에서 옮길 때 조건은 메시지의
+  `branch`(`[조건]`으로 나온다)로 적는다.
+- 역할 기반(`collaboration_role`)은 이름이 굵은 `/역할 : 클래스`로 나온다.
+
+되읽기는 `python staruml5_edit.py collaborations 모델.uml`이다. 편집과 같은 형식이고 `"op"`가 붙어 나온다. 고칠 때는
+`"set"`을 `delete`하고 같은 `"in"`, 손본 내용으로 다시 만든다.
+
+## 상태 다이어그램: statechart
+
+상태, 의사 상태, 전이를 모델과 그림에 함께 만든다. `create`로 먼저 만들 것이 없다.
+
+```json
+{"op": "statechart", "in": "Library", "name": "대출 상태",
+ "states": [
+   {"as": "s0", "kind": "initial"},
+   {"as": "shelf", "name": "OnShelf"},
+   {"as": "loan", "name": "OnLoan", "entry": "recordDueDate", "exit": "clearDueDate"},
+   {"as": "late", "name": "Overdue", "do": "sendReminder"},
+   {"as": "end", "kind": "final"}],
+ "transitions": [
+   {"from": "s0", "to": "shelf"},
+   {"from": "shelf", "to": "loan", "trigger": "lend", "trigger_kind": "call", "guard": "member ok"},
+   {"from": "loan", "to": "late", "trigger": "after 14 days", "trigger_kind": "time"},
+   {"from": "late", "to": "shelf", "trigger": "giveBack", "effect": "chargeFee"},
+   {"from": "late", "to": "late", "trigger": "after 7 days", "trigger_kind": "time"},
+   {"from": "late", "to": "end"}]}
+```
+
+| `kind` | 뜻 |
+|---|---|
+| `state`(기본) | 상태. `name`이 꼭 있다. `entry`, `do`, `exit`에 동작 이름(여럿이면 목록)을 줄 수 있다 |
+| `initial`, `final` | 시작, 끝 |
+| `choice`, `junction` | 조건 분기, 합류 |
+| `shallow_history`, `deep_history` | 이력(H, H*) |
+| `fork`, `join` | 동시 진행 막대 |
+
+- 전이의 `trigger`(사건), `guard`(조건), `effect`(동작)는 모두 없어도 된다. `trigger`와 `effect`는 목록도 된다.
+  라벨은 StarUML처럼 `사건 [ 조건 ] / 동작`으로 나온다.
+- `trigger_kind`는 `signal`(기본), `call`, `time`, `change`다.
+- `from`과 `to`가 같으면 자기 전이다. 상자 오른쪽의 고리로 그린다.
+- 흐름은 위에서 아래로 놓이고, 되돌아가는 전이는 옆으로 돌아간다. 놓는 방식은 액티비티와 같다.
+- `"in"`이 패키지나 클래스면 그 아래에 `UMLStateMachine`을 만들고, 상태 기계를 가리키면 그 안에 다이어그램만 더한다.
+- 합성 상태(상태 안의 상태)와 동시 영역은 만들지 않는다.
+
+되읽기는 `python staruml5_edit.py statecharts 모델.uml`이다. 함께 나오는 `"delete"`(그림에만 있던 상태와 전이까지
+지운다)를 첫 편집으로 쓰고, 손본 내용을 같은 `"in"`으로 다시 만든다.
+
+## 컴포넌트와 배치 다이어그램: component_diagram, deployment_diagram
+
+`class_diagram`과 칸(`elements` 또는 `rows`, `relations`, `members`, `hide_empty`)이 같다. 요소와 관계를 `create`로
+먼저 만들고 가리킨다.
+
+```json
+{"edits": [
+  {"op": "create", "as": "core", "type": "UMLComponent", "in": "Library", "name": "LoanCore"},
+  {"op": "create", "as": "iLoan", "type": "UMLInterface", "in": "Library", "name": "ILoan"},
+  {"op": "create", "as": "kiosk", "type": "UMLComponent", "in": "Library", "name": "Kiosk"},
+  {"op": "create", "type": "UMLRealization", "in": "Library", "refs": {"Client": "@core", "Supplier": "@iLoan"}},
+  {"op": "create", "type": "UMLDependency", "in": "Library", "refs": {"Client": "@kiosk", "Supplier": "@iLoan"}},
+  {"op": "component_diagram", "in": "Library", "name": "구성 요소", "elements": ["@kiosk", "@core", "@iLoan"]},
+
+  {"op": "create", "as": "srv", "type": "UMLNode", "in": "Library", "name": "LibraryServer"},
+  {"op": "create", "as": "main", "type": "UMLNodeInstance", "in": "Library", "name": "main",
+   "refs": {"Classifier": "@srv"}},
+  {"op": "create", "type": "UMLDependency", "in": "Library", "name": "deploy",
+   "refs": {"Client": "@core", "Supplier": "@srv"}},
+  {"op": "deployment_diagram", "in": "Library", "name": "배치", "elements": ["@srv", "@main", "@core"]}
+]}
+```
+
+- 컴포넌트 다이어그램에는 컴포넌트(`UMLComponent`), 컴포넌트 인스턴스, 인터페이스, 클래스, 패키지를 넣는다.
+  배치 다이어그램에는 여기에 노드(`UMLNode`)와 노드 인스턴스(`UMLNodeInstance`)를 더 넣을 수 있다.
+- 두 다이어그램에서 인터페이스는 동그라미로 그린다. 실체화는 막대 사탕 모양, 의존은 소켓 모양으로 붙는다.
+  자동 배치는 인터페이스를 이어진 상자들보다 아래 줄에 둔다. 이름이 동그라미 밑에 붙어서, 아래에서 들어오는
+  선은 이름을 가로지르기 때문이다. `rows`로 직접 놓을 때도 인터페이스를 아래 줄에 둔다.
+- `rows`의 줄마다 상자 수가 달라도 된다. 빈 칸은 둘 수 없고, 줄 안에서는 왼쪽부터 붙여 놓는다.
+- 인스턴스는 `"refs": {"Classifier": ...}`로 종류를 걸면 `이름:종류`로 밑줄과 함께 나온다.
+- 노드 사이의 통신은 `UMLAssociation`, 노드에 올리는 것은 `UMLDependency`(이름 `deploy` 등)로 만든다. 사용자가
+  노드만 말했으면 통신선은 지어내지 않는다. 그리는 편이 자연스러우면 만들고 마무리에서 알린다.
+- 고칠 때는 다이어그램을 guid로 `delete`하고 다시 만든다. 되읽기 명령은 없다. 읽기 결과의 다이어그램 줄에 그려진
+  요소가 나온다.
+- 아티팩트(`UMLArtifact`)는 그리지 않는다.
+
+## 복합 구조 다이어그램: composite_structure
+
+클래스 하나의 안쪽(부품, 포트, 연결자)을 그린다. 부품은 그 클래스의 속성, 포트는 `UMLPort`, 연결자는
+`UMLConnector`로 먼저 만든다.
+
+```json
+{"edits": [
+  {"op": "create", "as": "desk", "type": "UMLClass", "in": "Library", "name": "LoanCounter"},
+  {"op": "create", "as": "pc", "type": "UMLAttribute", "in": "@desk", "name": "catalog",
+   "refs": {"Type_": "Library::Catalog"}},
+  {"op": "create", "as": "pn", "type": "UMLAttribute", "in": "@desk", "name": "notifier",
+   "attrs": {"Multiplicity": "2"}, "refs": {"Type_": "Library::Notifier"}},
+  {"op": "create", "as": "door", "type": "UMLPort", "in": "@desk", "name": "desk"},
+  {"op": "create", "as": "k", "type": "UMLConnector", "in": "@desk", "name": "overdue"},
+  {"op": "create", "type": "UMLConnectorEnd", "in": "@k", "refs": {"Role": "@pc"}},
+  {"op": "create", "type": "UMLConnectorEnd", "in": "@k", "refs": {"Role": "@pn"}},
+  {"op": "composite_structure", "in": "Library", "name": "대출 창구 내부", "class": "@desk"}
+]}
+```
+
+- `parts`를 빼면 종류(`Type_`)가 걸린 속성을 모두 부품으로 그린다. 종류 없는 속성은 빼고 `알림:`을 낸다.
+  일부만 그리려면 `"parts": ["@pc"]`. 포트도 같다(`"ports"`).
+- 부품은 `이름: 종류[다중성]`으로 나온다. 포트는 클래스 테두리의 왼쪽과 오른쪽에 번갈아 놓인다.
+- 포트에 종류를 걸려면 `"refs": {"Type_": 인터페이스나 클래스}`. 그림에는 포트 이름만 나온다.
+- 연결자의 끝(`UMLConnectorEnd`)의 `Role`은 부품(속성)이나 포트다. 양 끝이 그려진 연결자는 모두 그린다.
+- StarUML이 이 종류의 좌표를 알려 주지 않아 캡처는 창 전체를 찍고, 겹침 검사는 하지 않는다. PNG를 직접 본다.
+- 되읽기 명령은 없다. 고칠 때는 다이어그램을 guid로 `delete`하고 다시 만든다.
+

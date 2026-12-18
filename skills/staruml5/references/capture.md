@@ -52,12 +52,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬경로>\scripts\capt
 powershell -NoProfile -ExecutionPolicy Bypass -File "<스킬경로>\scripts\capture_diagrams.ps1" "<스킬경로>\assets\samples\library.uml" -OutDir out\shots_check -Check
 ```
 
-마지막 줄에 `checked 4 diagram(s): 0 overlap(s)`처럼 합계가 나온다. 겹치면 그 다이어그램 아래에 줄이 나온다.
+마지막 줄에 `checked 10 diagram(s): 0 overlap(s)`처럼 합계가 나온다. 겹치면 그 다이어그램 아래에 줄이 나온다.
 
-- 시퀀스: `OVERLAP  label '3 : 확인()' lies on the arrow of '3 : 확인()'`
-- 클래스, 유스케이스, 액티비티: `OVERLAP  line 'A -> B' runs through box 'C'`, `box 'A' overlaps box 'B'`,
+- 시퀀스(역할 기반 포함): `OVERLAP  label '3 : 확인()' lies on the arrow of '3 : 확인()'`
+- 나머지: `OVERLAP  line 'A -> B' runs through box 'C'`, `box 'A' overlaps box 'B'`,
   `label '+items' lies on label '0..*'`
-- 액티비티: `line 'A -> B' lies on line 'C -> D'`(두 화살표가 포개져 하나로 보임)
+- 액티비티와 상태: `line 'A -> B' lies on line 'C -> D'`(두 화살표가 포개져 하나로 보임)
+- 협력: `message arrow 'a' lies on message arrow 'b'`, `label '2 : find()' lies on message arrow 'a'`
 
 액티비티에 객체, 신호, 한 갈래 끝(`object`, `send`, `accept`, `flow_final`) 상자가 있으면 `NOTE`로 개수가 나온다.
 StarUML이 그 상자들의 좌표를 알려 주지 않아 검사에서 빠진 것이다. 그 주변은 그림으로 본다.
@@ -67,14 +68,20 @@ StarUML이 그 상자들의 좌표를 알려 주지 않아 검사에서 빠진 �
 결과물:
 
 - `NNN_다이어그램이름.png`: 번호는 이번 실행에서 뽑힌 순서다. 100% 배율, 여백은 StarUML이 정한다.
-- `captures.json`: 다이어그램마다 `name`, `kind`, `guid`, `pathname`, `views`, `width`, `height`, `status`.
+- `captures.json`: `{"diagrams": [...]}` 꼴이다. 목록의 항목마다 `name`, `kind`, `guid`, `pathname`, `views`, `width`, `height`, `status`.
   `-Check`를 썼으면 `overlaps` 목록(`label`, `on`, `of`)이 더 들어간다. `on`은 시퀀스에서 `arrow` 또는
   `label`, 나머지에서 `box`, `line`, `label-box`, `label`이다. 시퀀스가 아니면 `boxes`
   (상자마다 `name`, `kind`, `left`, `top`, `width`, `height`, StarUML이 글자를 재서 정한 크기)도 들어간다.
   이름이 같은 다이어그램이 여럿이면 `kind`와 `guid`로 구분한다.
 
-종류 이름: `UMLClassDiagram`, `UMLSequenceDiagram`, `UMLUseCaseDiagram`, `UMLActivityDiagram`
-(이 넷은 실제로 뽑아 봤다).
+종류 이름: `UMLClassDiagram`, `UMLSequenceDiagram`, `UMLSequenceRoleDiagram`, `UMLCollaborationDiagram`,
+`UMLCollaborationRoleDiagram`, `UMLUseCaseDiagram`, `UMLActivityDiagram`, `UMLStatechartDiagram`,
+`UMLComponentDiagram`, `UMLDeploymentDiagram`, `UMLCompositeStructureDiagram`(11종 모두 실제로 뽑아 봤다).
+
+**복합 구조 다이어그램은 다르게 뽑힌다.** StarUML이 이 종류의 그림을 COM으로 내주지 않아서(`DiagramView`가 빈 값),
+드라이버가 다이어그램을 연 StarUML 창 전체를 찍는다. `status`가 `window`이고, PNG에는 메뉴, 도구 상자,
+제목 줄의 파일 경로가 함께 찍힌다. 겹침 검사는 하지 않고 `NOTE`로 알린다. 사용자의 창에 붙었을 때는 창을 바꾸지
+않으려고 뽑지 않는다(`not exported`). 남에게 보여 줄 그림이면 다이어그램 부분만 잘라 쓴다.
 
 종료 코드: 0 정상, 1 예상 못 한 오류, 2 인자 오류, 3 StarUML 미등록, 4 StarUML 응답 없음,
 5 StarUML이 다른 프로젝트를 연 채 켜져 있음.
@@ -83,19 +90,23 @@ StarUML이 그 상자들의 좌표를 알려 주지 않아 검사에서 빠진 �
 
 1. `-Check`로 뽑아 `overlap(s)`가 0인지 본다. 숫자로 판정하므로 놓치지 않는다.
 2. PNG를 열어 직접 본다. 숫자 검사가 다루지 않는 것(아래)을 여기서 잡는다.
-3. 문제가 있으면 편집을 고쳐 새 파일로 다시 쓰고 1부터 반복한다. 클래스는 `rows`, 유스케이스는 `columns`로 자리를 바꾼다.
+3. 문제가 있으면 편집을 고쳐 새 파일로 다시 쓰고 1부터 반복한다. 클래스, 컴포넌트, 배치는 `rows`, 유스케이스는
+   `columns`로 자리를 바꾼다. 액티비티와 상태는 자리를 직접 정할 수 없으니 `flows`(`transitions`)의 순서를 바꿔 본다.
 
 `-Check`가 보는 것:
 
-- 시퀀스 다이어그램: 메시지 라벨(이름, 스테레오타입)이 화살표나 다른 라벨과 겹치는지.
-- 클래스, 유스케이스, 액티비티 다이어그램: 상자끼리 겹치는지(한 상자가 다른 상자 안에 완전히 들어간 것은 겹침으로 보지 않는다),
-  선이 자기 양 끝이 아닌 상자를 지나가는지, 선의 라벨이 상자나 다른 라벨에 걸치는지. 시스템 경계와 구획은 다른
-  상자를 담는 것이라 뺀다. 액티비티는 화살표끼리 25픽셀 넘게 포개지는지도 본다.
-  유스케이스와 액티비티는 라벨이 선 위에 놓이는지도 본다.
+- 시퀀스 다이어그램(역할 기반 포함): 메시지 라벨(이름, 스테레오타입)이 화살표나 다른 라벨과 겹치는지.
+- 그 밖의 다이어그램(복합 구조 빼고): 상자끼리 겹치는지(한 상자가 다른 상자 안에 완전히 들어간 것은 겹침으로 보지
+  않는다), 선이 자기 양 끝이 아닌 상자를 지나가는지, 선의 라벨이 상자나 다른 라벨에 걸치는지. 시스템 경계와 구획은
+  다른 상자를 담는 것이라 뺀다. 액티비티와 상태는 화살표끼리 25픽셀 넘게 포개지는지도 본다. 클래스가 아닌 그림은
+  라벨이 선 위에 놓이는지도 본다.
+- 협력 다이어그램: 메시지 화살이 상자나 다른 화살에 겹치는지, 메시지 라벨이 남의 화살에 걸치는지.
+- 컴포넌트와 배치 다이어그램: 동그라미로 그린 인터페이스의 이름(동그라미 밑)을 선이 가로지르는지.
 
 보지 않는 것:
 
-- 선끼리 엇갈리는 것, 액티비티가 아닌 그림에서 선끼리 포개지는 것. 그림으로 본다.
+- 선끼리 엇갈리는 것, 액티비티와 상태가 아닌 그림에서 선끼리 포개지는 것. 그림으로 본다.
+- 복합 구조 다이어그램 전체.
 - 액티비티의 객체, 신호, 한 갈래 끝 상자.
 - 시퀀스의 묶음 상자(alt, opt 등)와 활성 막대, 객체 상자의 겹침. 묶음 상자는 StarUML이 좌표를 알려 주지
   않는다(`GetOwnedViewAt`이 빈 값을 돌려준다).

@@ -7,6 +7,8 @@
   기존 시퀀스 되읽기    python staruml5_edit.py sequences 원본.uml
   기존 유스케이스 되읽기 python staruml5_edit.py usecases 원본.uml
   기존 액티비티 되읽기  python staruml5_edit.py activities 원본.uml
+  기존 상태 되읽기      python staruml5_edit.py statecharts 원본.uml
+  기존 협력 되읽기      python staruml5_edit.py collaborations 원본.uml
   편집 적용             python staruml5_edit.py apply 원본.uml 편집.json -o 결과.uml
 
 원본 파일은 절대 고치지 않는다. 결과는 항상 새 파일로 쓰고, 쓴 뒤에 형식 검사를 한다.
@@ -125,6 +127,14 @@ DocError = doc_mod.DocError
 
 # ---------------------------------------------------------------- 편집 적용
 
+# 상자와 선으로 된 다이어그램. op -> (다이어그램 종류, 알릴 때 쓰는 이름)
+BOX_DIAGRAMS = {
+    "class_diagram": ("UMLClassDiagram", "클래스 다이어그램"),
+    "component_diagram": ("UMLComponentDiagram", "컴포넌트 다이어그램"),
+    "deployment_diagram": ("UMLDeploymentDiagram", "배치 다이어그램"),
+}
+
+
 def apply_edits(document, edits: list[dict]) -> list[str]:
     """편집 목록을 차례로 적용하고, 한 일을 한 줄씩 돌려준다."""
     aliases: dict[str, object] = {}
@@ -215,25 +225,27 @@ def apply_edits(document, edits: list[dict]) -> list[str]:
                 if document.last_delete_also:
                     listed = ", ".join(f"{kind} {n}" for kind, n in sorted(document.last_delete_also.items()))
                     log.append(f"  함께 지움(이 요소에 걸린 관계와 이 요소를 그린 그림): {listed}")
-            elif op == "sequence":
+            elif op in ("sequence", "sequence_role"):
                 owner = resolve(edit["in"])
                 made = _load("staruml5_seq").build_sequence(
                     document, owner, edit["name"], edit.get("objects") or [],
                     edit.get("messages") or [], edit.get("fragments"), resolve=resolve,
+                    roles=op == "sequence_role" or bool(edit.get("roles")),
                 )
                 if edit.get("as"):
                     aliases[edit["as"]] = made
                 log.append(
-                    f"만듦: 시퀀스 다이어그램 '{edit['name']}' → {document.qualified_name(owner)} "
+                    f"만듦: {'역할 기반 ' if made.type == 'UMLCollaboration' else ''}시퀀스 다이어그램 '{edit['name']}' → "
+                    f"{document.qualified_name(owner)} "
                     f"(객체 {len(edit.get('objects') or [])}, 메시지 {len(edit.get('messages') or [])}, "
                     f"묶음 {len(edit.get('fragments') or [])})  guid:{made.guid}"
                 )
-            elif op == "class_diagram":
+            elif op in BOX_DIAGRAMS:
                 owner = resolve(edit["in"])
                 made, notes = _load("staruml5_class").build_class_diagram(
                     document, owner, edit["name"], edit.get("elements"), edit.get("rows"),
                     edit.get("relations", "auto"), bool(edit.get("members", True)), resolve=resolve,
-                    hide_empty=bool(edit.get("hide_empty", False)),
+                    hide_empty=bool(edit.get("hide_empty", False)), kind=BOX_DIAGRAMS[op][0],
                 )
                 if edit.get("as"):
                     aliases[edit["as"]] = made
@@ -241,7 +253,7 @@ def apply_edits(document, edits: list[dict]) -> list[str]:
                 shapes = [v for v in view.children()]
                 lines = sum(1 for v in shapes if "Head" in v.refs)
                 log.append(
-                    f"만듦: 클래스 다이어그램 '{edit['name']}' → {document.qualified_name(owner)} "
+                    f"만듦: {BOX_DIAGRAMS[op][1]} '{edit['name']}' → {document.qualified_name(owner)} "
                     f"(상자 {len(shapes) - lines}, 선 {lines})  guid:{made.guid}"
                 )
                 log.extend("  알림: " + note for note in notes)
@@ -273,9 +285,52 @@ def apply_edits(document, edits: list[dict]) -> list[str]:
                     f"구획 {len(edit.get('lanes') or [])})  guid:{made.guid}"
                 )
                 log.extend("  알림: " + note for note in notes)
+            elif op == "statechart":
+                owner = resolve(edit["in"])
+                made, notes = _load("staruml5_state").build_statechart(
+                    document, owner, edit["name"], edit["states"], edit.get("transitions") or [],
+                )
+                if edit.get("as"):
+                    aliases[edit["as"]] = made
+                log.append(
+                    f"만듦: 상태 다이어그램 '{edit['name']}' → {document.qualified_name(owner)} "
+                    f"(상태 {len(edit['states'])}, 전이 {len(edit.get('transitions') or [])})  guid:{made.guid}"
+                )
+                log.extend("  알림: " + note for note in notes)
+            elif op in ("collaboration", "collaboration_role"):
+                owner = resolve(edit["in"])
+                made, notes = _load("staruml5_collab").build_collaboration(
+                    document, owner, edit["name"], edit.get("objects") or [], edit.get("messages") or [],
+                    edit.get("links"), resolve=resolve, roles=op == "collaboration_role",
+                )
+                if edit.get("as"):
+                    aliases[edit["as"]] = made
+                log.append(
+                    f"만듦: {'역할 기반 ' if op == 'collaboration_role' else ''}협력 다이어그램 '{edit['name']}' → "
+                    f"{document.qualified_name(owner)} (객체 {len(edit.get('objects') or [])}, "
+                    f"메시지 {len(edit.get('messages') or [])})  guid:{made.guid}"
+                )
+                log.extend("  알림: " + note for note in notes)
+            elif op == "composite_structure":
+                owner = resolve(edit["in"])
+                made, notes = _load("staruml5_structure").build_composite_structure(
+                    document, owner, edit["name"], resolve(edit["class"]), edit.get("parts"), edit.get("ports"),
+                    edit.get("connectors", "auto"), resolve=resolve,
+                )
+                if edit.get("as"):
+                    aliases[edit["as"]] = made
+                shapes = [v for v in made.owned["DiagramView"].children() if "Model" in v.refs]
+                lines = sum(1 for v in shapes if "Head" in v.refs)
+                log.append(
+                    f"만듦: 복합 구조 다이어그램 '{edit['name']}' → {document.qualified_name(owner)} "
+                    f"(상자 {len(shapes) - lines}, 연결자 {lines})  guid:{made.guid}"
+                )
+                log.extend("  알림: " + note for note in notes)
             else:
                 raise DocError(f"모르는 op 입니다: {op!r} "
-                               f"(create, set, delete, class_diagram, usecase_diagram, sequence, activity 중 하나)")
+                               f"(create, set, delete, class_diagram, component_diagram, deployment_diagram, "
+                               f"usecase_diagram, sequence, sequence_role, collaboration, collaboration_role, activity, statechart, "
+                               f"composite_structure 중 하나)")
         except KeyError as exc:
             raise DocError(f"{number}번째 편집에 {exc} 항목이 없습니다.") from None
         except DocError as exc:
@@ -372,6 +427,18 @@ def cmd_activities(args) -> int:
     document = doc_mod.Document.load(args.source)
     found = _load("staruml5_activity").describe_activities(document)
     print(json.dumps(found, ensure_ascii=False, indent=1))
+    return 0
+
+
+def cmd_statecharts(args) -> int:
+    document = doc_mod.Document.load(args.source)
+    print(json.dumps(_load("staruml5_state").describe_statecharts(document), ensure_ascii=False, indent=1))
+    return 0
+
+
+def cmd_collaborations(args) -> int:
+    document = doc_mod.Document.load(args.source)
+    print(json.dumps(_load("staruml5_collab").describe_collaborations(document), ensure_ascii=False, indent=1))
     return 0
 
 
@@ -479,6 +546,14 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("activities", help="파일에 있는 액티비티 다이어그램을 편집과 같은 형식으로 되읽기")
     p.add_argument("source")
     p.set_defaults(func=cmd_activities)
+
+    p = sub.add_parser("collaborations", help="파일에 있는 협력 다이어그램을 편집과 같은 형식으로 되읽기")
+    p.add_argument("source")
+    p.set_defaults(func=cmd_collaborations)
+
+    p = sub.add_parser("statecharts", help="파일에 있는 상태 다이어그램을 편집과 같은 형식으로 되읽기")
+    p.add_argument("source")
+    p.set_defaults(func=cmd_statecharts)
 
     p = sub.add_parser("types", help="만들 수 있는 요소 종류 목록")
     p.add_argument("--views", action="store_true")
