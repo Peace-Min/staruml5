@@ -398,6 +398,24 @@ class ReviewFixTests(Base):
                                          "nodes": [{"as": "s", "kind": "initial", "lable": "x"}]}])
         self.assertIn("nodes[1].lable", text)
 
+    def test_drawing_prints_full_path_and_capture_command(self):
+        """0.3.1 검토: 결과 경로가 상대 경로로만 나오고, 캡처를 넘기라는 안내가 없었다."""
+        code, text, out = self.run_apply([{"op": "class_diagram", "in": "Library", "name": "새 구조",
+                                           "elements": ["Library::Book"]}])
+        self.assertEqual(code, 0, text)
+        self.assertIn(f"결과 파일: {out.resolve()}", text)
+        self.assertIn("다음 단계: 그린 다이어그램 1개('새 구조')", text)
+        command = [line for line in text.splitlines() if "캡처 명령:" in line][0]
+        self.assertIn("capture_diagrams.ps1", command)
+        self.assertIn(str(out.resolve().with_name("r_shots")), command)
+        made = [e for e in edit.doc_mod.Document.load(out).elements() if e.name == "새 구조"][0]
+        self.assertIn(f'-Guid "{made.guid}" -Check', command)
+
+    def test_no_capture_hint_without_a_drawing(self):
+        code, text, _ = self.run_apply([{"op": "create", "type": "UMLClass", "in": "Library", "name": "Shelf"}])
+        self.assertEqual(code, 0, text)
+        self.assertNotIn("캡처 명령:", text)
+
     def test_list_given_as_text_and_missing_elements_say_so(self):
         code, text, _ = self.run_apply([{"op": "class_diagram", "in": "Library", "name": "d",
                                          "elements": "Library::Book"}])

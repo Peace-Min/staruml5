@@ -418,6 +418,7 @@ def cmd_apply(args) -> int:
 
     document = doc_mod.Document.load(source)
     before = sum(1 for _ in document.elements())
+    old_diagrams = {e.guid for e in document.elements() if e.type.endswith("Diagram")}
     log = apply_edits(document, edits)
     # 임시 파일에 쓰고 검사를 통과하면 그때 결과 이름으로 바꾼다. --force 로 덮어쓸 때 검사에 실패해도
     # 원래 있던 결과 파일은 그대로 남는다.
@@ -445,8 +446,38 @@ def cmd_apply(args) -> int:
         print(line)
     after = sum(1 for _ in document.elements())
     print(f"완료: 편집 {len(edits)}건, 요소 {before}개 → {after}개, 형식 검사 통과")
-    print(f"결과 파일: {target}")
+    print(f"결과 파일: {target.resolve()}")
+    for line in _capture_hint(document, edits, old_diagrams, target.resolve()):
+        print(line)
     return 0
+
+
+DRAW_OPS = {"sequence", "sequence_role", "usecase_diagram", "activity", "statechart", "collaboration",
+            "collaboration_role", "composite_structure"} | set(BOX_DIAGRAMS)
+
+
+def _capture_hint(document, edits: list, old_diagrams: set, target: Path) -> list[str]:
+    """그림을 그린 편집이 있으면 캡처 명령과 다음 할 일을 알려 준다.
+
+    LLM 이 캡처를 건너뛰거나 PNG 를 사용자에게 넘기지 않는 일이 있어서, 문서가 아니라 도구 출력에 둔다.
+    고를 다이어그램은 guid 로 준다. 이름은 한글일 때 명령줄에서 깨질 수 있지만 guid 는 ASCII 다."""
+    names = {e.get("name") for e in edits if isinstance(e, dict) and e.get("op") in DRAW_OPS}
+    if not names:
+        return []
+    drawn = [e for e in document.elements() if e.type.endswith("Diagram")
+             and (e.guid not in old_diagrams or e.name in names)]
+    if not drawn:
+        return []
+    shots = target.with_name(target.stem + "_shots")
+    script = HERE / "capture_diagrams.ps1"
+    guids = ",".join(e.guid for e in drawn)
+    listed = ", ".join(f"'{e.name}'" for e in drawn)
+    return [
+        f"다음 단계: 그린 다이어그램 {len(drawn)}개({listed})를 캡처해 겹침을 확인하고, PNG 를 사용자에게 넘긴다. "
+        "캡처를 못 하면 이유와 아래 명령을 사용자에게 알린다.",
+        f'  캡처 명령: powershell -NoProfile -ExecutionPolicy Bypass -File "{script}" "{target}" '
+        f'-OutDir "{shots}" -Guid "{guids}" -Check',
+    ]
 
 
 def cmd_usecases(args) -> int:

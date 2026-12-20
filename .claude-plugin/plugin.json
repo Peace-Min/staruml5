@@ -1,6 +1,6 @@
 {
   "name": "staruml5",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Read and write legacy StarUML 5.0 project files (.uml) from Claude Code: read a model as Markdown, create classes, attributes, operations and relations, write all eleven StarUML 5.0 diagram kinds (class, use case, sequence, collaboration, role-based sequence and collaboration, activity, state, component, deployment, composite structure) including their layout, then render them with StarUML itself and check for overlaps. Python 3 standard library only; rendering needs Windows PowerShell 5.1 and StarUML 5.0. Not for StarUML 2+ (.mdj).",
   "author": {
     "name": "Peace-Min",

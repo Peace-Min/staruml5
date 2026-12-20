@@ -380,9 +380,27 @@ if (-not (Test-Path "Registry::HKEY_CLASSES_ROOT\$ProgId")) {
     exit 3
 }
 
+# "-Guid a,b" through -File arrives as one string. Split it so several diagrams can be picked at once.
+if ($Guid) { $Guid = @($Guid | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+
 if (-not $List) {
     New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
     $outPath = (Resolve-Path -LiteralPath $OutDir).ProviderPath
+    # Numbering starts at 001 on every run, so pictures of an earlier run into the same folder would
+    # mix with this one. Remove only the files the earlier run listed in its captures.json.
+    $oldManifest = Join-Path $outPath 'captures.json'
+    if (Test-Path -LiteralPath $oldManifest) {
+        try {
+            $old = [System.IO.File]::ReadAllText($oldManifest) | ConvertFrom-Json
+            foreach ($one in @($old.diagrams)) {
+                if (-not $one.file) { continue }
+                $leaf = Split-Path -Leaf ([string]$one.file)
+                $stale = Join-Path $outPath $leaf
+                if (Test-Path -LiteralPath $stale -PathType Leaf) { Remove-Item -LiteralPath $stale -Force }
+            }
+        }
+        catch { Write-Output "NOTE     could not read the earlier captures.json; older pictures may remain in $outPath" }
+    }
 }
 
 $app = $null
@@ -528,7 +546,12 @@ try {
             }
         }
 
-        if (-not $List) {
+        if ($results.Count -eq 0) {
+            # Nothing was checked. Say so loudly: "0 overlap(s)" here would read as a pass.
+            Write-Output 'no diagram matched: nothing was exported or checked. Use -List to see names and guids.'
+            $exitCode = 6
+        }
+        elseif (-not $List) {
             $manifest = [ordered]@{ project = $projectPath; diagrams = $results }
             [System.IO.File]::WriteAllText((Join-Path $outPath 'captures.json'), ($manifest | ConvertTo-Json -Depth 5), (New-Object System.Text.UTF8Encoding $false))
             $okCount = @($results | Where-Object { $_.status -eq 'ok' -or $_.status -eq 'window' }).Count
@@ -540,7 +563,6 @@ try {
             }
             if ($okCount -lt @($results | Where-Object { $_.status -ne 'empty' }).Count) { $exitCode = 1 }
         }
-        if ($results.Count -eq 0) { Write-Output 'no diagram matched.' }
     }
 }
 catch {
