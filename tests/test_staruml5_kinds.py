@@ -359,6 +359,82 @@ class ReeditKeepsWordsTests(Base):
         self.assertEqual(sta["not_read"]["attributes"], ["OnLoan: Visibility"])
 
 
+UNTIL_EDIT = {"op": "sequence", "in": "Library", "name": "막대",
+              "objects": [{"as": "main", "name": "Main"}, {"as": "task", "name": "Task"},
+                          {"as": "link", "name": "Link"}, {"as": "repo", "name": "Repo"}, {"as": "bus", "name": "Bus"}],
+              "messages": [
+                  {"from": "main", "to": "task", "name": "init", "until": 3},
+                  {"from": "task", "to": "repo", "name": "load"},
+                  {"from": "repo", "to": "task", "name": "", "kind": "return"},
+                  {"from": "bus", "to": "task", "name": "onData", "until": 9},
+                  {"from": "task", "to": "task", "name": "parse"},
+                  {"from": "task", "to": "link", "name": "connect", "until": 7},
+                  {"from": "link", "to": "task", "name": "ack"},
+                  {"from": "task", "to": "repo", "name": "save"},
+                  {"from": "repo", "to": "task", "name": "", "kind": "return"},
+                  {"from": "main", "to": "task", "name": "status"}]}
+
+
+class UntilTests(Base):
+    """활성 막대 길이(until). StarUML 의 PUMLActivationView.ArrangeObject 와 같은 모양이어야 한다."""
+
+    def _apply(self, edits):
+        import contextlib
+        import io
+        path = self.dir / "u.json"
+        path.write_text(json.dumps({"edits": edits}, ensure_ascii=False), encoding="utf-8")
+        out = self.dir / "u.uml"
+        if out.exists():
+            out.unlink()
+        text = io.StringIO()
+        with contextlib.redirect_stdout(text), contextlib.redirect_stderr(text):
+            code = edit.main(["apply", str(LIBRARY), str(path), "-o", str(out)])
+        return code, text.getvalue(), (doc_mod.Document.load(out) if code == 0 else None)
+
+    def arrows(self, document):
+        """메시지 번호 순서의 (꺾은 점, 막대 속성)."""
+        result = []
+        for arrow in document.elements():
+            if arrow.type != "UMLSeqStimulusView" or arrow.parent.parent.name != "막대":
+                continue
+            points = [tuple(map(int, p.split(","))) for p in arrow.attrs["Points"].split(";")]
+            bar = arrow.owned["Activation"].attrs
+            result.append((points, {k: int(bar[k]) for k in ("Left", "Top", "Height")}, bar.get("Visible", "True")))
+        return sorted(result, key=lambda r: r[0][0][1])
+
+    def test_bars_nest_and_arrows_meet_their_edges(self):
+        code, text, document = self._apply([UNTIL_EDIT])
+        self.assertEqual(code, 0, text)
+        a = self.arrows(document)
+        bottom = lambda n: a[n - 1][1]["Top"] + a[n - 1][1]["Height"]
+        right = lambda n: a[n - 1][1]["Left"] + 13
+        self.assertGreater(bottom(1), a[2][0][0][1])            # 1번 막대가 3번 return 아래까지
+        self.assertGreater(bottom(4), a[8][0][0][1])            # 4번 막대가 9번까지
+        self.assertLess(bottom(4), a[9][0][0][1])               # 10번 전에 끝난다
+        self.assertEqual(a[2 - 1][0][0][0], right(1))           # 2번은 1번 막대의 오른쪽 변에서 나간다
+        self.assertEqual(a[3 - 1][0][-1][0], right(1))          # 3번 return 은 그 변에 닿는다
+        self.assertEqual(a[5 - 1][1]["Left"], a[4 - 1][1]["Left"] + 7)   # 자기 호출 막대는 7 오른쪽
+        self.assertEqual(a[7 - 1][1]["Left"], a[4 - 1][1]["Left"] + 7)   # 콜백 막대도
+        self.assertEqual(a[7 - 1][0][-1][0], right(7))          # 콜백은 왼쪽으로 와서 자기 막대의 오른쪽 변에 닿는다
+        self.assertEqual(a[10 - 1][1]["Height"], 29)            # until 이 없으면 전과 같은 짧은 막대
+
+    def test_until_reads_back_and_survives_a_rebuild(self):
+        code, text, document = self._apply([UNTIL_EDIT])
+        self.assertEqual(code, 0, text)
+        spec = [s for s in _load("staruml5_seq").describe_sequences(document) if s["name"] == "막대"][0]
+        self.assertEqual([m.get("until") for m in spec["messages"]], [3, None, None, 9, None, 7, None, None, None, None])
+
+    def test_bad_until_is_refused(self):
+        import copy
+        for k, value, words in ((3, 9, "until 은 활성 막대가 있는 메시지"), (4, 2, "4 이상 10 이하"),
+                                (7, 10, "엇갈립니다"), (4, "9", "정수")):
+            bad = copy.deepcopy(UNTIL_EDIT)
+            bad["messages"][k - 1]["until"] = value
+            code, text, _ = self._apply([bad])
+            self.assertNotEqual(code, 0, (k, value))
+            self.assertIn(words, text)
+
+
 class ReviewFixTests(Base):
     """독립 검토(0.3.0)에서 나온 문제의 회귀 시험."""
 

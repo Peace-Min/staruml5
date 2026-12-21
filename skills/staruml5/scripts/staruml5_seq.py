@@ -78,6 +78,9 @@ SELF_WIDTH = 30             # SELF_MESSAGE_WIDTH
 SELF_HEIGHT = 20            # SELF_MESSAGE_HEIGHT
 ACTIVATION_WIDTH = 14       # ACTIVATION_MINWIDTH
 ACTIVATION_HEIGHT = 29
+ACTIVATION_NEST = ACTIVATION_WIDTH // 2      # 겹친 막대는 바깥 막대보다 이만큼 오른쪽 (PUMLActivationView.ArrangeObject)
+ACTIVATION_WRAP = 3         # 바깥 막대는 안쪽 막대의 끝보다 이만큼 더 내려온다 (같은 곳)
+ACTIVATION_TAIL = 10        # until 로 늘린 막대가 그 메시지 아래로 더 내려오는 길이
 BOTTOM_MARGIN = 60
 MIN_OBJECT_WIDTH = 80
 FRAGMENT_HEADER = 20        # 묶음 상자 위쪽에서 첫 칸까지
@@ -129,9 +132,11 @@ def label_width(text: str, bold: bool = False) -> int:
     return total
 
 
-def self_label_reach(label: str) -> int:
-    """자기 호출에서 생명선 가운데부터 라벨 오른쪽 끝까지의 거리."""
-    return ACTIVATION_WIDTH // 2 + SELF_WIDTH + SELF_LABEL_GAP + label_width(label)
+def self_label_reach(label: str, depth: int = 0) -> int:
+    """자기 호출에서 생명선 가운데부터 라벨 오른쪽 끝까지의 거리.
+
+    depth 는 그 메시지가 나갈 때 열려 있는 막대의 수다. 막대가 겹칠수록 고리가 오른쪽에서 나간다."""
+    return ACTIVATION_WIDTH // 2 + ACTIVATION_NEST * max(0, depth - 1) + SELF_WIDTH + SELF_LABEL_GAP + label_width(label)
 
 
 def self_label_place(text: str, lift: int = 0) -> tuple[str, int]:
@@ -241,6 +246,77 @@ def _plan_fragments(fragments: list[dict], message_count: int) -> list[dict]:
     return plans
 
 
+def _place_activations(plan_messages: list[dict], centers: list[int]) -> None:
+    """막대(m["bar"])와 화살표의 꺾은 점(m["points"])을 정한다. StarUML 이 그릴 때 하는 계산을 옮겼다.
+
+    - 막대는 받는 쪽 생명선에 놓이고, 메시지 끝(자기 호출이면 고리 아래쪽)에서 시작한다.
+    - 길이는 until 메시지까지 늘어나고, 같은 생명선에서 그 안으로 들어오는 막대를 다 덮는다
+      (PUMLActivationView.ArrangeObject: 안쪽 막대의 끝보다 3 더 내려온다).
+    - 다른 막대 안에서 시작하는 막대는 그 막대보다 7 오른쪽에 놓인다(같은 곳).
+    - 화살표는 보내는 쪽에 열린 막대가 있으면 그 변에서 나가고, 받는 쪽 막대의 변에 닿는다.
+      오른쪽으로 가면 오른쪽 변에서 나가 왼쪽 변에 닿고, 왼쪽으로 가면 반대다
+      (PUMLCustomSeqMessageView.ArrangeObject).
+    """
+    def end_y(m):
+        return m["y"] + (SELF_HEIGHT if m["from"] == m["to"] else 0)
+
+    bars = []
+    for number, m in enumerate(plan_messages, 1):
+        top = end_y(m)
+        visible = m["kind"] in SHOWS_ACTIVATION
+        bottom = top + ACTIVATION_HEIGHT
+        if visible and m["until"] > number:
+            bottom = max(bottom, end_y(plan_messages[m["until"] - 1]) + ACTIVATION_TAIL)
+        m["bar"] = {"lane": m["to"], "top": top, "bottom": bottom, "visible": visible, "order": number}
+        bars.append(m["bar"])
+    shown = [b for b in bars if b["visible"]]
+
+    # 바깥 막대가 안쪽 막대를 덮게 늘린다. 안쪽(아래에서 시작하는 것)부터 정한다.
+    for bar in sorted(shown, key=lambda b: -b["top"]):
+        grown = True
+        while grown:
+            grown = False
+            for other in shown:
+                if other is not bar and other["lane"] == bar["lane"] and bar["top"] <= other["top"] < bar["bottom"] \
+                        and other["bottom"] + ACTIVATION_WRAP > bar["bottom"]:
+                    bar["bottom"] = other["bottom"] + ACTIVATION_WRAP
+                    grown = True
+
+    def open_bar(lane, y, skip=None):
+        """그 높이에서 열려 있는 막대 중 가장 안쪽(시작이 가장 늦은 것). PUMLLifeLineView.GetActivationAt."""
+        found = None
+        for b in shown:
+            if b is not skip and b["lane"] == lane and b["top"] <= y < b["bottom"]:
+                if found is None or b["top"] > found["top"]:
+                    found = b
+        return found
+
+    for bar in sorted(bars, key=lambda b: (b["top"], b["order"])):
+        center = centers[bar["lane"]]
+        parent = open_bar(bar["lane"], bar["top"] - 1, skip=bar)
+        if bar["visible"]:
+            bar["left"] = parent["left"] + ACTIVATION_NEST if parent else center - ACTIVATION_WIDTH // 2
+        else:
+            bar["left"] = parent["left"] if parent else center
+        bar["right"] = bar["left"] + ACTIVATION_WIDTH - 1
+
+    for m in plan_messages:
+        y, bar = m["y"], m["bar"]
+        tail, head = centers[m["from"]], centers[m["to"]]
+        source = open_bar(m["from"], y)
+        if m["from"] == m["to"]:
+            start = source["right"] if source else tail
+            end = bar["right"] if open_bar(m["to"], y + SELF_HEIGHT) else tail
+            m["points"] = [(start, y), (start + SELF_WIDTH, y), (start + SELF_WIDTH, y + SELF_HEIGHT),
+                           (end, y + SELF_HEIGHT)]
+        elif head > tail:
+            start = source["right"] if source else tail
+            m["points"] = [(start, y), (bar["left"] if open_bar(m["to"], y) else head, y)]
+        else:
+            start = source["left"] if source else tail
+            m["points"] = [(start, y), (bar["right"] if open_bar(m["to"], y) else head, y)]
+
+
 def build_sequence(document, owner, name: str, objects: list[dict], messages: list[dict],
                    fragments: list[dict] | None = None, resolve=None, roles: bool = False):
     """owner(패키지) 아래에 시퀀스 다이어그램 하나를 만든다. 만든 집합 요소를 돌려준다.
@@ -248,7 +324,8 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
     objects:  [{"as": "a", "class": 요소 또는 경로, "name": "", "stereotype": ""}]
     messages: [{"from": "a", "to": "b", "name": "...", "kind": "call",
                 "arguments": "", "return": "", "iteration": "", "branch": "",
-                "operation": 요소 또는 경로, "stereotype": ""}]
+                "operation": 요소 또는 경로, "stereotype": "", "until": 5}]
+              until 은 받는 쪽 활성 막대를 그 번호의 메시지까지 늘린다(1부터 센다). 없으면 짧은 막대다.
     fragments: [{"kind": "alt", "from": 2, "to": 5, "name": "",
                  "operands": [{"guard": "조건", "to": 3}, {"guard": "그 밖"}]}]
                from, to 는 1부터 세는 메시지 번호다. 칸이 하나면 operands 대신 "guard" 만 써도 된다.
@@ -296,8 +373,35 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
         name_ = spec.get("name") or (operation.name if operation is not None else "")
         label = message_label(number, kind, name_, operation.name if operation is not None else None,
                               spec.get("return", ""), spec.get("iteration", ""), spec.get("branch", ""))
+        until = spec.get("until")
+        if until is None:
+            until = number
+        else:
+            if kind not in SHOWS_ACTIVATION:
+                raise DocError(f"{number}번째 메시지: until 은 활성 막대가 있는 메시지(kind 가 call, create, "
+                               f"destroy)에만 씁니다 (받은 kind: {kind}).")
+            if isinstance(until, bool) or not isinstance(until, int):
+                raise DocError(f"{number}번째 메시지의 until 은 메시지 번호(정수)여야 합니다: {until!r}")
+            if not number <= until <= len(messages):
+                raise DocError(f"{number}번째 메시지의 until 은 {number} 이상 {len(messages)} 이하여야 합니다 "
+                               f"(받은 값: {until}). 막대는 자기 메시지에서 시작해 아래로만 늘어납니다.")
         plan_messages.append({"kind": kind, "from": order[spec["from"]], "to": order[spec["to"]],
-                              "name": name_, "operation": operation, "label": label, "spec": spec})
+                              "name": name_, "operation": operation, "label": label, "spec": spec,
+                              "until": until})
+
+    # 같은 객체의 막대는 서로 엇갈릴 수 없다. 안쪽 막대는 바깥 막대 안에서 끝나야 한다.
+    for i, m in enumerate(plan_messages, 1):
+        if m["kind"] not in SHOWS_ACTIVATION:
+            continue
+        for j in range(i + 1, m["until"] + 1):
+            n = plan_messages[j - 1]
+            if n["kind"] in SHOWS_ACTIVATION and n["to"] == m["to"] and n["until"] > m["until"]:
+                raise DocError(f"{i}번째 메시지의 막대(until {m['until']})와 {j}번째 메시지의 막대(until {n['until']})가 "
+                               "같은 객체에서 엇갈립니다. 안쪽 막대는 바깥 막대 안에서 끝나야 합니다.")
+    for i, m in enumerate(plan_messages, 1):
+        # 이 메시지가 나갈 때 보낸 쪽에 열려 있는 막대 수. 자기 호출 고리의 자리를 잡을 때 쓴다.
+        m["depth"] = sum(1 for k, n in enumerate(plan_messages, 1)
+                         if n["kind"] in SHOWS_ACTIVATION and n["to"] == m["from"] and k < i <= n["until"])
 
     # ---- 가로 배치. 이웃한 생명선 사이에 그 구간의 가장 긴 라벨이 들어가게 벌린다.
     widths = [max(MIN_OBJECT_WIDTH, text_width(p["label"]) + 24, text_width(f"<<{p['stereotype']}>>") + 24)
@@ -308,7 +412,7 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
         need = text_width(m["label"]) + 40
         if low == high:
             if low < len(gaps):
-                gaps[low] = max(gaps[low], self_label_reach(m["label"]) + 20)
+                gaps[low] = max(gaps[low], self_label_reach(m["label"], m["depth"]) + 20)
         elif high - low == 1:
             gaps[low] = max(gaps[low], need)
     for i in range(len(gaps)):
@@ -347,8 +451,10 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
     box_right = centers[-1] + widths[-1] // 2
     for m in plan_messages:
         if m["from"] == m["to"]:
-            box_right = max(box_right, centers[m["from"]] + self_label_reach(m["label"]) - 20)
+            box_right = max(box_right, centers[m["from"]] + self_label_reach(m["label"], m["depth"]) - 20)
     box_right += 30
+
+    _place_activations(plan_messages, centers)
 
     # ---- 만들기
     create = document.create
@@ -418,17 +524,7 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
             create(ACTIONS[kind], stimulus, "Action",
                    refs={"Operation": m["operation"]} if m["operation"] is not None else None)
 
-            tail_x, head_x, y = centers[m["from"]], centers[m["to"]], m["y"]
-            active = kind in SHOWS_ACTIVATION
-            half = ACTIVATION_WIDTH // 2
-            if m["from"] == m["to"]:
-                end_x = tail_x + half - 1 if active else tail_x
-                points = [(tail_x, y), (tail_x + SELF_WIDTH, y),
-                          (tail_x + SELF_WIDTH, y + SELF_HEIGHT), (end_x, y + SELF_HEIGHT)]
-            elif head_x > tail_x:
-                points = [(tail_x, y), (head_x - half if active else head_x, y)]
-            else:
-                points = [(tail_x, y), (head_x + half - 1 if active else head_x, y)]
+            points, bar = m["points"], m["bar"]
 
             arrow = create(kinds_["arrow"], diagram_view, "OwnedViews", attrs={
                 "LineColor": LINE_COLOR, "FillColor": FILL_COLOR, "LineStyle": "lsRectilinear",
@@ -456,8 +552,8 @@ def build_sequence(document, owner, name: str, objects: list[dict], messages: li
             create("EdgeLabelView", arrow, "PropertyLabel",
                    {"Visible": False, "Alpha": "-" + HALF_PI, "Distance": 10}, label_refs)
             create("UMLActivationView", arrow, "Activation", {
-                "Visible": active, "Left": head_x - half if active else head_x,
-                "Top": points[-1][1], "Width": ACTIVATION_WIDTH, "Height": ACTIVATION_HEIGHT,
+                "Visible": bar["visible"], "Left": bar["left"],
+                "Top": bar["top"], "Width": ACTIVATION_WIDTH, "Height": bar["bottom"] - bar["top"],
             })
     except DocError:
         document.delete(instance_set)       # 반쯤 만든 다이어그램을 남기지 않는다.
@@ -501,6 +597,29 @@ def _keep_doc(entry: dict, element, label: str, refs=(), slots=()) -> list[str]:
     if found.get("doc"):
         entry["doc"] = found["doc"]
     return lost
+
+
+def _read_until(msgs: list[dict]) -> None:
+    """그려진 막대 길이를 until 로 되읽는다. StarUML 에는 픽셀 높이만 있으므로, 막대 끝보다 위에서
+    시작하는 마지막 메시지의 번호를 고른다. 짧은 막대(그 안에 다른 메시지가 없는 것)에는 쓰지 않는다."""
+    for number, entry in enumerate(msgs, 1):
+        if entry["_bar"] is None:
+            continue
+        bottom = entry["_bar"][1]
+        inside = [k for k, other in enumerate(msgs, 1)
+                  if k > number and other["_y"] is not None and other["_y"] < bottom]
+        if inside:
+            entry["until"] = inside[-1]
+    # 손으로 그린 그림에서 안쪽 막대가 바깥 막대보다 길게 읽히면 바깥 막대에 맞춘다. 다시 만들 때 거부되지 않게.
+    for number, entry in enumerate(msgs, 1):
+        outer = entry.get("until", number)
+        for k in range(number + 1, outer + 1):
+            inner = msgs[k - 1]
+            if inner["to"] == entry["to"] and inner.get("until", k) > outer:
+                if outer > k:
+                    inner["until"] = outer
+                else:
+                    inner.pop("until")
 
 
 def describe_sequences(document) -> list[dict]:
@@ -560,12 +679,18 @@ def describe_sequences(document) -> list[dict]:
                     lost += _keep_doc(entry, stimulus, stimulus.name, slots=("Views", "Action"),
                                       refs=("Sender", "Receiver", "Activator"))
                     lost += _keep_doc({}, action, f"{stimulus.name} 동작", refs=("Operation", "Signal"))
-                    entry["_y"] = next(
-                        (int(a.attrs["Points"].split(";")[0].split(",")[1])
-                         for a in view.cols.get("OwnedViews", [])
-                         if a.type == kinds_["arrow"] and a.refs.get("Model") and a.refs["Model"].guid == stimulus.guid),
-                        None)
+                    arrow = next((a for a in view.cols.get("OwnedViews", [])
+                                  if a.type == kinds_["arrow"] and a.refs.get("Model")
+                                  and a.refs["Model"].guid == stimulus.guid), None)
+                    entry["_y"] = int(arrow.attrs["Points"].split(";")[0].split(",")[1]) if arrow is not None else None
+                    bar = arrow.owned.get("Activation") if arrow is not None else None
+                    entry["_bar"] = None
+                    if bar is not None and bar.attrs.get("Visible", "True") != "False" \
+                            and entry["kind"] in SHOWS_ACTIVATION:
+                        top = int(bar.attrs.get("Top", 0))
+                        entry["_bar"] = (top, top + int(bar.attrs.get("Height", ACTIVATION_HEIGHT)))
                     msgs.append(entry)
+                _read_until(msgs)
                 operators = {"iok" + k.capitalize(): k for k in OPERATORS}
                 frags, unread_frags = [], 0
                 for frame in view.cols.get("OwnedViews", []):
@@ -601,7 +726,7 @@ def describe_sequences(document) -> list[dict]:
                         entry["guard"] = operands[0]["guard"]
                     frags.append(entry)
                 for entry in msgs:
-                    del entry["_y"]
+                    del entry["_y"], entry["_bar"]
                 result.append({
                     **({"roles": True} if roles else {}),
                     "set": f"guid:{instance_set.guid}", "in": document.qualified_name(instance_set.parent),
