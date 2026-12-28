@@ -20,7 +20,7 @@ SourceForge의 staruml 프로젝트(`staruml-src.zip`)에 있다. StarUML의 소
 `tests/data/freecad/PythonClassModel.uml`은 FreeCAD 프로젝트의 저장소(`src/Doc/PythonClassModel.uml`)에
 있는 파일을 그대로 가져온 것이다. 실제 StarUML이 저장한 파일로 읽기와 되쓰기를 시험하는 데만 쓴다.
 원본과 바이트 단위로 같다. 이 파일은 FreeCAD의 라이선스(LGPL 2.1, FreeCAD 저장소의 LICENSE 기준)를
-따른다. https://github.com/FreeCAD/FreeCAD
+따르며, 전문은 `tests/data/freecad/LICENSE`에 있다. https://github.com/FreeCAD/FreeCAD
 
 ## 예시
 
